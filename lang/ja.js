@@ -420,7 +420,7 @@ G.I18N['ja'] = {
   "skill.dp_masterpiece.name": "マスターピース",
   "skill.dp_masterpiece.desc": "10秒間、パーティATK+{v}%、攻撃速度+15%",
   "skill.dp_ink.name": "シャドウインク",
-  "skill.dp_ink.desc": "通常攻撃で敵の命中率を3秒間{v}%低下させる。敵がスタンすると、味方全員にそれぞれの最大HPの{party_inkShield}%分のシールドを{shieldT}秒間付与する。味方全員がスタン中の敵に与えるダメージ+{party_inkStunDmg}%。味方の動物系スキルがダメージを与えるたびに、敵を1.5秒間スタンさせる確率が{party_inkAnimalStun}ポイント上昇する。敵がスタンすると、ストーンゴーレムLv.1と同じ能力とスキルを持つネコ親分を召喚する。出撃中は再召喚や更新を行わない。",
+  "skill.dp_ink.desc": "通常攻撃で敵の命中率を3秒間{v}%低下させる。敵がスタンすると、味方全員にそれぞれの最大HPの{party_inkShield}%分のシールドを{shieldT}秒間付与する。味方全員がスタン中の敵に与えるダメージ+{party_inkStunDmg}%。味方の動物系スキルがダメージを与えるたびに、敵を1.5秒間スタンさせる確率が{party_inkAnimalStun}ポイント上昇する。敵がスタンすると、ストーンゴーレムLv.1と同じ能力とスキルを持つネコ親分を召喚する。出撃中は再召喚や更新を行わない。ネコ親分とストーンゴーレムは後から召喚された方に交代し、同時には出撃しない。",
   "skill.dp_corrode.name": "腐食性ペイント",
   "skill.dp_corrode.desc": "基本攻撃: 4秒間、敵のDEF -{v}%。パーティの大砲 +{party_cannonVsDefDown}% 対装甲が壊れた敵",
   "skill.dp_tempo.name": "ブラシテンポ",

@@ -277,7 +277,7 @@ G.I18N['zh-CN'] = {
   'skill.dp_sketch.name': '速写', 'skill.dp_sketch.desc': '8 秒内船炮间隔减半，每发 {v}% 概率眩晕全体。施放时全队冷却 -2 秒、增益延长 {v2} 秒',
   'skill.dp_nightmare.name': '梦魇画布', 'skill.dp_nightmare.desc': '全体 {v}% 伤害，敌人命中 -30%、攻速 -20%，5 秒',
   'skill.dp_masterpiece.name': '杰作', 'skill.dp_masterpiece.desc': '全队攻击 +{v}%、攻速 +15%，10 秒',
-  'skill.dp_ink.name': '暗影墨水', 'skill.dp_ink.desc': '普攻使敌人命中 -{v}%，3 秒。敌人进入眩晕时，全队各获得相当于自身最大生命 {party_inkShield}% 的护盾，持续 {shieldT} 秒。全队对眩晕敌人伤害 +{party_inkStunDmg}%。队伍的动物系伤害技能每次命中额外有 {party_inkAnimalStun}% 概率眩晕敌人 1.5 秒。敌人进入眩晕时召唤猫老大（沿用石魔人 Lv.1 的属性和技能）；猫老大在场时不会重复召唤或刷新。',
+  'skill.dp_ink.name': '暗影墨水', 'skill.dp_ink.desc': '普攻使敌人命中 -{v}%，3 秒。敌人进入眩晕时，全队各获得相当于自身最大生命 {party_inkShield}% 的护盾，持续 {shieldT} 秒。全队对眩晕敌人伤害 +{party_inkStunDmg}%。队伍的动物系伤害技能每次命中额外有 {party_inkAnimalStun}% 概率眩晕敌人 1.5 秒。敌人进入眩晕时召唤猫老大（沿用石魔人 Lv.1 的属性和技能）；猫老大在场时不会重复召唤或刷新。猫老大与石魔人会互相取代，只能有一位在场。',
   'skill.dp_corrode.name': '腐蚀颜料', 'skill.dp_corrode.desc': '普攻让敌人防御 -{v}%（4 秒）。全队船炮打破防的敌人 +{party_cannonVsDefDown}%',
   'skill.dp_tempo.name': '笔触节奏', 'skill.dp_tempo.desc': '全队攻速 +{v}%；打眩晕敌人：暴伤 +{party_stunCritDmg}%、技能最终伤害 ×5',
   'skill.dp_darkart.name': '黑暗艺术', 'skill.dp_darkart.desc': '攻击 +{v}%',

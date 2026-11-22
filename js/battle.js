@@ -30,6 +30,7 @@
     preload() {
       // 自己畫的圖（assets/manifest.js 有登記才會載入）
       this.load.spritesheet('catBoss', window.CAT_BOSS_SHEET, { frameWidth: 64, frameHeight: 64 });
+      this.load.spritesheet('stoneGolem', window.STONE_GOLEM_SHEET, { frameWidth: 64, frameHeight: 64 });
       const ov = window.ASSET_OVERRIDES || {};
       Object.entries(ov).forEach(([key, url]) => this.load.image('ov_' + key, url));
       // 內嵌的美術（base64，file:// 也能用）
@@ -43,9 +44,11 @@
       this.cameras.main.setZoom(RES).centerOn(W / 2, H / 2);
       const addText = this.add.text.bind(this.add);
       this.add.text = (...a) => addText(...a).setResolution(RES);   // 文字跟著畫布解析度，放大才不會糊
-      this.textures.get('catBoss').setFilter(Phaser.Textures.FilterMode.NEAREST);
-      this.anims.create({ key: 'catBossIdle', frames: this.anims.generateFrameNumbers('catBoss', { frames: [0, 1, 0, 2] }), frameRate: 4, repeat: -1 });
-      this.anims.create({ key: 'catBossAttack', frames: this.anims.generateFrameNumbers('catBoss', { frames: [3, 4, 5] }), frameRate: 14 });
+      for (const key of ['catBoss', 'stoneGolem']) {
+        this.textures.get(key).setFilter(Phaser.Textures.FilterMode.NEAREST);
+        this.anims.create({ key: key + 'Idle', frames: this.anims.generateFrameNumbers(key, { frames: [0, 1, 0, 2] }), frameRate: 4, repeat: -1 });
+        this.anims.create({ key: key + 'Attack', frames: this.anims.generateFrameNumbers(key, { frames: [3, 4, 5] }), frameRate: 14 });
+      }
       this.texVer = 0;
       this.units = [];
       this.enemies = [];
@@ -63,7 +66,7 @@
         for (let i = 0; i < MISSILE_VARIANTS; i++) this.tex(`ms_${k}${i}`, 28, 22, ctx => G.ART.MISSILES[k](ctx));
       });
       Object.keys(G.ANIMALS).forEach(k => this.tex('animal_' + k, 64, 64, ctx => G.ART.drawAnimal(ctx, k)));
-      Object.keys(G.SUMMONS).forEach(k => this.tex('summon_' + k, 64, 64, ctx => G.ART.drawSummon(ctx, k)));
+      Object.keys(G.SUMMONS).filter(k => k !== 'golem').forEach(k => this.tex('summon_' + k, 64, 64, ctx => G.ART.drawSummon(ctx, k)));
 
       // 背景
       this.sky = this.add.graphics();
@@ -200,7 +203,7 @@
     }
 
     makeUnit(o) {
-      const img = (o.catBoss ? this.add.sprite(o.x, GROUND, o.texture) : this.add.image(o.x, GROUND, o.texture)).setOrigin(0.5, o.originY || 0.95).setScale(o.scale || 1.1).setDepth(10 + (o.side === 'enemy' ? 1 : 0));
+      const img = (o.spriteAnim ? this.add.sprite(o.x, GROUND, o.texture) : this.add.image(o.x, GROUND, o.texture)).setOrigin(0.5, o.originY || 0.95).setScale(o.scale || 1.1).setDepth(10 + (o.side === 'enemy' ? 1 : 0));
       if (o.flip) img.setFlipX(true);
       // 自製圖片可能不是 64px 寬，等比例縮成一樣大
       if (o.texture.startsWith('ov_')) img.setScale((o.scale || 1.1) * 64 / img.width);
@@ -920,7 +923,7 @@
     }
 
     lunge(u) {
-      if (u.catBoss) u.img.play('catBossAttack', true);
+      if (u.spriteAnim) u.img.play(u.texture + 'Attack', true);
       if (u.rig) this.rigPlay(u, 'attack');   // 骨架動畫：揮劍
       const dir = this.party(u) ? 1 : -1;
       this.tweens.add({ targets: u.img, x: u.homeX + 16 * dir, duration: 90, yoyo: true, ease: 'Quad.out' });
@@ -1145,6 +1148,7 @@
     minionAlive() { return !!(this.minion && this.minion.unit.alive); }
     summonMinion(owner, kind, power) {
       if (this.minionAlive()) return;
+      if (kind === 'golem') this.dismissSummon('catBoss');
       const unit = this.makeMinion(owner, kind, power);
       this.minion = { kind, unit, owner };
     }
@@ -1155,8 +1159,19 @@
       if (!owner) return;
       const golem = G.skillDef('necromancer', 'nc_golem');
       const { kind, power } = golem.fx(golem.v(1), 1).summonMinion;
+      if (this.minion?.kind === 'golem') this.dismissSummon('minion');
       const unit = this.makeMinion(owner, kind, power, true);
       this.catBoss = { unit, owner };
+    }
+
+    // 互相覆蓋是撤離，不觸發倒下時的屍爆。
+    dismissSummon(slot) {
+      const unit = this[slot]?.unit;
+      if (!unit) return;
+      this[slot] = null;
+      unit.alive = false;
+      unit.img.destroy();
+      this.units = this.units.filter(u => u !== unit);
     }
 
     makeMinion(owner, kind, power, catBoss = false) {
@@ -1167,12 +1182,13 @@
       };
       const lr = this.legionRank(); if (lr) st.maxHp = Math.round(st.maxHp * (1 + G.UNDEAD_LEGION.hp(lr)));   // 亡靈軍團：召喚物生命
       if (kind === 'golem') st.maxHp = Math.max(1, Math.round(st.maxHp * G.GOLEM_HP_FINAL));   // 第 177 輪：石魔人削弱，生命最後 ×33%
-      const x = catBoss ? 263 : 224;
+      const x = catBoss ? 263 : 224, spriteAnim = kind === 'golem';
+      const texture = catBoss ? 'catBoss' : spriteAnim ? 'stoneGolem' : 'summon_' + kind;
       const unit = this.makeUnit({ side: 'party', kind: 'summon', minion: kind, catBoss, st, x,
-        texture: catBoss ? 'catBoss' : 'summon_' + kind, originY: 0.94, scale: catBoss ? 1.05 : 0.85 });
-      if (catBoss) {
-        unit.img.play('catBossIdle');
-        unit.img.on('animationcomplete-catBossAttack', () => unit.img.play('catBossIdle'));
+        texture, spriteAnim, originY: 0.94, scale: spriteAnim ? 1.05 : 0.85 });
+      if (spriteAnim) {
+        unit.img.play(texture + 'Idle');
+        unit.img.on('animationcomplete-' + texture + 'Attack', () => unit.img.play(texture + 'Idle'));
       }
       unit.img.setAlpha(0);
       this.tweens.add({ targets: unit.img, alpha: 1, duration: 300 });

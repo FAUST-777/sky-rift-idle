@@ -420,7 +420,7 @@ G.I18N['ko'] = {
   "skill.dp_masterpiece.name": "걸작",
   "skill.dp_masterpiece.desc": "10초 동안 파티 공격력 +{v}% 및 공격 속도 +15%",
   "skill.dp_ink.name": "섀도우 잉크",
-  "skill.dp_ink.desc": "기본 공격으로 적의 명중률을 3초 동안 {v}% 낮춥니다. 적이 기절하면 모든 파티원이 각자 최대 HP의 {party_inkShield}%에 해당하는 보호막을 {shieldT}초 동안 얻습니다. 모든 파티원이 기절한 적에게 주는 피해가 {party_inkStunDmg}% 증가합니다. 파티의 동물계 스킬로 피해를 줄 때마다 적을 1.5초 동안 기절시킬 확률이 {party_inkAnimalStun}%p 증가합니다. 적이 기절하면 스톤 골렘 Lv. 1과 능력치 및 스킬이 같은 고양이 대장을 소환합니다. 전투에 참여 중인 고양이 대장은 다시 소환되거나 갱신되지 않습니다.",
+  "skill.dp_ink.desc": "기본 공격으로 적의 명중률을 3초 동안 {v}% 낮춥니다. 적이 기절하면 모든 파티원이 각자 최대 HP의 {party_inkShield}%에 해당하는 보호막을 {shieldT}초 동안 얻습니다. 모든 파티원이 기절한 적에게 주는 피해가 {party_inkStunDmg}% 증가합니다. 파티의 동물계 스킬로 피해를 줄 때마다 적을 1.5초 동안 기절시킬 확률이 {party_inkAnimalStun}%p 증가합니다. 적이 기절하면 스톤 골렘 Lv. 1과 능력치 및 스킬이 같은 고양이 대장을 소환합니다. 전투에 참여 중인 고양이 대장은 다시 소환되거나 갱신되지 않습니다. 고양이 대장과 스톤 골렘은 나중에 소환된 쪽으로 교대하며, 동시에 전투에 참여하지 않습니다.",
   "skill.dp_corrode.name": "부식성 페인트",
   "skill.dp_corrode.desc": "기본 공격: 4초 동안 적 DEF -{v}%. 갑옷이 부서진 적에 대해 파티 캐논 +{party_cannonVsDefDown}%",
   "skill.dp_tempo.name": "브러시 템포",
