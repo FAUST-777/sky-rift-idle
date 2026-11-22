@@ -31,6 +31,9 @@
       // 自己畫的圖（assets/manifest.js 有登記才會載入）
       this.load.spritesheet('catBoss', window.CAT_BOSS_SHEET, { frameWidth: 64, frameHeight: 64 });
       this.load.spritesheet('stoneGolem', window.STONE_GOLEM_SHEET, { frameWidth: 64, frameHeight: 64 });
+      for (const [kind, url] of Object.entries(window.SUMMON_PIXEL_SHEETS)) {
+        this.load.spritesheet('pixelSummon_' + kind, url, { frameWidth: 64, frameHeight: 64 });
+      }
       const ov = window.ASSET_OVERRIDES || {};
       Object.entries(ov).forEach(([key, url]) => this.load.image('ov_' + key, url));
       // 內嵌的美術（base64，file:// 也能用）
@@ -542,15 +545,9 @@
         Attack: { frames: [5, 6, 7], rate: 13, repeat: 0 },
         Hit: { frames: [8, 9], rate: 13, repeat: 0 },
       };
-      for (const kind of G.ART.summonPixels) {
-        const key = 'pixelSummon_' + kind, canvas = G.ART.canvas(640, 64), ctx = canvas.getContext('2d');
-        for (let frame = 0; frame < 10; frame++) {
-          ctx.save();ctx.translate(frame * 64, 0);ctx.beginPath();ctx.rect(0, 0, 64, 64);ctx.clip();
-          G.ART.drawSummonFrame(ctx, kind, frame);ctx.restore();
-        }
-        const texture = this.textures.addCanvas(key, canvas);
-        texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
-        for (let frame = 0; frame < 10; frame++) texture.add(frame, 0, frame * 64, 0, 64, 64);
+      for (const kind of Object.keys(window.SUMMON_PIXEL_SHEETS)) {
+        const key = 'pixelSummon_' + kind;
+        this.textures.get(key).setFilter(Phaser.Textures.FilterMode.NEAREST);
         for (const [name, spec] of Object.entries(animations)) {
           const airborne = ['wraith', 'eagle', 'moth'].includes(kind);
           const frames = name === 'Idle' && airborne ? [0, 2, 3, 4] : spec.frames;
