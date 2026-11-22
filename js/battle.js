@@ -269,14 +269,34 @@
       members.sort((a, b) => (a.st.ranged ? 1 : 0) - (b.st.ranged ? 1 : 0));
       members.forEach((u, i) => { u.homeX = PARTY_X[i]; u.img.x = u.homeX; });
       this.units = members;
+      this.memberOrder = members.slice();   // 前排 → 後排
       this.needRebuild = false;
       this.computeAura();
+      this.layoutParty(true);
       // 全隊生命光環（德魯伊「林地祝福」）
       members.forEach(u => { const m = this.hpAuraOf(u); if (m) { u.st.maxHp = Math.round(u.st.maxHp * (1 + m)); u.hp = u.st.maxHp; } });
     }
 
     // 全隊生命加成（光環）＋ 其他隊友用論文審查分給我的
     hpAuraOf(u) { return (this.aura.hpPct || 0) + (u.key ? G.othersHpPct(u.key) : 0); }
+
+    // 第 187 輪：我方站位等距排開（後 → 前：烏龜、隊員、貓刺客、德魯伊動物、石魔人／骷髏、貓老大、狗拳師）
+    layoutParty(instant = false) {
+      const alive = u => u && u.alive && this.units.includes(u);
+      const back = [this.pets?.turtle?.unit].filter(alive);
+      const mem = (this.memberOrder || []).filter(u => this.units.includes(u)).reverse();
+      const front = [this.pets?.cat?.unit, this.animal?.unit, this.minion?.unit, this.catBoss?.unit, this.pets?.dog?.unit].filter(alive);
+      const line = [...back, ...mem, ...front], n = line.length;
+      if (!n) return;
+      const frontX = front.length ? 262 : PARTY_X[0], gap = n > 1 ? Math.min(46, (frontX - 14) / (n - 1)) : 0;
+      line.forEach((u, i) => {
+        const x = Math.round(frontX - (n - 1 - i) * gap);
+        if (u.homeX === x) return;
+        u.homeX = x;
+        if (u.layTw) u.layTw.stop();
+        if (instant) u.img.x = x; else u.layTw = this.tweens.add({ targets: u.img, x, duration: 350, ease: 'Quad.out' });
+      });
+    }
 
     // 換裝、學技能後即時更新數值（保留血量比例）；外觀改變時換貼圖
     refreshMembers(look) {
@@ -616,6 +636,7 @@
       unit.skills = [{ def: sk, rank: p.r, cd: sk.cd0 }];
       this.units.push(unit);
       this.pets[p.kind] = { unit, owner };
+      this.layoutParty();
       this.floatText(P.x, GROUND - 80, G.t('summon.' + p.kind), '#ffd27a', 15, 900);
       return unit;
     }
@@ -1077,7 +1098,7 @@
       if (u.spriteAnim) u.img.play(u.texture + 'Attack', true);
       if (u.rig) this.rigPlay(u, 'attack');   // 骨架動畫：揮劍
       const dir = this.party(u) ? 1 : -1;
-      this.tweens.add({ targets: u.img, x: u.homeX + 16 * dir, duration: 90, yoyo: true, ease: 'Quad.out' });
+      this.tweens.add({ targets: u.img, x: u.homeX + 16 * dir, duration: 90, yoyo: true, ease: 'Quad.out', onComplete: () => { if (!u.layTw || !u.layTw.isPlaying()) u.img.x = u.homeX; } });
     }
 
     // ── 普攻 ─────────────────────────────────────────────────────────────
@@ -1317,6 +1338,7 @@
       if (kind === 'golem') this.dismissSummon('catBoss');
       const unit = this.makeMinion(owner, kind, power);
       this.minion = { kind, unit, owner };
+      this.layoutParty();
     }
 
     summonCatBoss() {
@@ -1328,6 +1350,7 @@
       if (this.minion?.kind === 'golem') this.dismissSummon('minion');
       const unit = this.makeMinion(owner, kind, power, true);
       this.catBoss = { unit, owner };
+      this.layoutParty();
     }
 
     // 互相覆蓋是撤離，不觸發倒下時的屍爆。
@@ -1338,6 +1361,7 @@
       unit.alive = false;
       unit.img.destroy();
       this.units = this.units.filter(u => u !== unit);
+      this.layoutParty();
     }
 
     makeMinion(owner, kind, power, catBoss = false) {
@@ -1424,6 +1448,7 @@
       this.units.push(unit);
       this.animal = { kind, v: auraV * (owner.st.animalAura || 1), unit };
       this.computeAura();
+      this.layoutParty();
       this.floatText(224, GROUND - 80, A.icon, '#ffffff', 22, 900);
     }
 
@@ -1447,6 +1472,7 @@
         this.units = this.units.filter(x => x !== u);
         if (this.animal && this.animal.unit === u) { this.animal = null; this.computeAura(); }
         if (u.pet && this.pets[u.pet]?.unit === u) this.pets[u.pet] = null;
+        this.time.delayedCall(0, () => this.layoutParty());
         const slot = u.catBoss ? 'catBoss' : 'minion';
         if (this[slot]?.unit === u) {   // 召喚物倒下
           const o = this[slot].owner;
