@@ -259,7 +259,7 @@ G.I18N['en'] = {
   'skill.ck_frenzy.name': 'Cat Frenzy', 'skill.ck_frenzy.desc': 'Party damage +1% per hit (max +{v}%). You: evasion +{evade}%, crit damage +{critDmg}%. Party crit damage +{party_critDmg}%, +{partyStun}% vs stunned',
   'skill.ck_claws.name': 'Claw Marks', 'skill.ck_claws.desc': 'Basic attack scratches slow enemy attacks by {v}% for 4s. Party basic attacks have a {party_basicPoison}% chance to poison for 5s',
   'skill.ck_venom.name': 'Paw Slap', 'skill.ck_venom.desc': 'Basic attacks {v}% poison chance, 6% chance to stun {v2}s. Party heals {party_stunHit}% when hitting stunned enemies',
-  'skill.ck_plate.name': 'Hissing Burst Armor', 'skill.ck_plate.desc': 'DEF {v}%, max HP {hpPct}%, but ATK +{atkPct}%, crit damage +{critDmg}%, evasion +{evade}%, attack speed +{spdPct}%, cooldown -{cdr}%. Party: cannon cooldown -{party_cannonCut}s, +{party_vsStun}% vs stunned',
+  'skill.ck_plate.name': 'Hissing Burst Armor', 'skill.ck_plate.desc': 'DEF {v}%, max HP {hpPct}%, but ATK +{atkPct}%, crit damage +{critDmg}%, evasion +{evade}%, attack speed +{spdPct}%, cooldown -{cdr}%. Party evasion +{party_hissPartyEvade}% and damage against stunned enemies +{party_vsStun}%. When hit by an enemy, other party members gain +{hissOnHit}% evasion for {hissT}s.',
 
   'skill.sc_barrage.name': 'Sea of Books', 'skill.sc_barrage.desc': 'Bombards all enemies 3 times for {v}% damage each',
   'skill.sc_tome.name': 'Encyclopedia', 'skill.sc_tome.desc': '{v}% to all. For 8s, cannon damage +{cannon}% and cannon hits have {purge}% chance to lift the Ascension Curse',
@@ -500,7 +500,8 @@ G.I18N['en'] = {
   // ── Buffs ──
   'buff.morale.name': 'Kitty Morale', 'buff.morale.desc': 'Each Cat Knight attack adds 1 stack; each stack gives the party +1% final DEF, up to +{max}%. Currently +{n}% (resets on defeat). Also, party basic attacks have a {stun}% chance to stun for {stunT}s, and party evasion +{evade}%.',
   'buff.frenzy.name': 'Cat Frenzy', 'buff.frenzy.desc': 'Each hit on an enemy gives that member +1% damage (up to +{max}%). Resets when they fall. Now: {list}{self}', 'buff.frenzy.self': '. {who} (wearer) also gets evasion +{evade}%, crit damage +{critDmg}%, +{vsPoison}% damage to poisoned enemies',
-  'buff.hiss.name': 'Hissing Burst Armor', 'buff.hiss.desc': 'Party deals +{v}% damage to stunned enemies; airship cannon cooldown -{cut}s',
+  'buff.hiss.name': 'Hissing Burst Armor', 'buff.hiss.desc': 'Party evasion +{ev}%; damage against stunned enemies +{v}%',
+  'buff.hissEvade.name': 'Hissing Guard', 'buff.hissEvade.desc': 'Other party members gain +{v}% evasion, {s}s left',
   'buff.animal_bear.name': 'Bear', 'buff.animal_bear.desc': 'Party DEF {v}',
   'buff.animal_wolf.name': 'Wolf', 'buff.animal_wolf.desc': 'Party ATK {v}',
   'buff.animal_owl.name': 'Owl', 'buff.animal_owl.desc': 'Party crit chance {v}',

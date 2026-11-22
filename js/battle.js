@@ -11,7 +11,7 @@
   const RES = Math.min(3, Math.max(2, Math.round(window.devicePixelRatio || 1)));   // 戰鬥畫布解析度倍數（座標仍是 480×300）
   const PARTY_X = [178, 132, 86, 40];
   const ENEMY_X = [305, 355, 405];
-  const BUFF_IDS = ['qe', 'tariff', 'breeze', 'atkUp', 'spdUp', 'defUp', 'dmgReduce', 'critUp', 'evade', 'skillDmg', 'regen', 'reflectUp', 'nextSkill', 'shieldWall', 'stunSkill', 'animalSkill', 'hpUp', 'bloodShare', 'snipeX', 'reflectX', 'stunHunter'];
+  const BUFF_IDS = ['qe', 'tariff', 'breeze', 'atkUp', 'spdUp', 'defUp', 'dmgReduce', 'critUp', 'evade', 'hissEvade', 'skillDmg', 'regen', 'reflectUp', 'nextSkill', 'shieldWall', 'stunSkill', 'animalSkill', 'hpUp', 'bloodShare', 'snipeX', 'reflectX', 'stunHunter'];
   const DEBUFF_IDS = ['stun', 'defDown', 'slow', 'blind', 'bleed', 'poison', 'critDown', 'fear', 'decay', 'doom'];   // doom 死亡詛咒（怨靈）   // fear 恐懼：傷害下降；decay 衰老詛咒：無法暴擊＋最大生命下降
   const MISSILE_VARIANTS = 4;
 
@@ -558,7 +558,7 @@
     procMult(u) { return this.party(u) ? 1 + (this.aura.procRate || 0) : 1; }   // 觸發率（浪浪園區所長米菈的專屬 buff）
     // 閃避：石魔人上限 G.GOLEM_EVADE_CAP，其他人 G.CONFIG.evadeCap
     evadeCapOf(u) { return u.minion === 'golem' ? G.GOLEM_EVADE_CAP : G.CONFIG.evadeCap; }
-    evadeRaw(u) { return this.fxv(u, 'stun') || u.st.insider ? 0 : Math.max(0, (u.st.evade || 0) + this.fxv(u, 'evade') + (this.party(u) ? (this.aura.evade || 0) + (u.othersEvade || 0) + this.pactAll('aEvade') + this.pactTriple('tEvade') + (u.special.undeadLegion && this.summonCount() ? G.UNDEAD_LEGION.evade(u.special.undeadLegion.r) : 0) + this.shadowV('darkEvade') + (u.kind === 'summon' && u.minion ? this.pactSummon('sEvade') : 0) : 0)); }   // 還沒套上限的閃避   // othersEvade：訓犬師、狗蹭蹭（遛狗者自己不吃）   // 暈眩無法閃避
+    evadeRaw(u) { return this.fxv(u, 'stun') || u.st.insider ? 0 : Math.max(0, (u.st.evade || 0) + this.fxv(u, 'evade') + (this.party(u) ? (this.aura.evade || 0) + (this.aura.hissPartyEvade || 0) + this.fxv(u, 'hissEvade') + (u.othersEvade || 0) + this.pactAll('aEvade') + this.pactTriple('tEvade') + (u.special.undeadLegion && this.summonCount() ? G.UNDEAD_LEGION.evade(u.special.undeadLegion.r) : 0) + this.shadowV('darkEvade') + (u.kind === 'summon' && u.minion ? this.pactSummon('sEvade') : 0) : 0)); }   // 還沒套上限的閃避   // othersEvade：訓犬師、狗蹭蹭（遛狗者自己不吃）   // 暈眩無法閃避
     evadeOf(u) { return Math.min(this.evadeCapOf(u), this.evadeRaw(u)); }
     defOf(u) {
       let m = 1 + this.fxv(u, 'defUp') - this.fxv(u, 'defDown');
@@ -777,6 +777,11 @@
           this.partyAlive().forEach(p => this.glow(p, '#8fd3ff'));
           if (this.hero) this.floatText(this.hero.img.x, this.barY(this.hero) - 40, G.t('battle.arcane'), '#8fd3ff', 16, 1100);
         }
+      }
+      if (this.party(target) && !this.party(src) && target.st.hissOnHit) {
+        this.partyAlive().forEach(u => {
+          if (u !== target && u.kind !== 'summon') this.addFx(u, 'hissEvade', target.st.hissOnHit, G.HISS_EVADE_T);
+        });
       }
       this.damage(target, mine, this.party(target) ? '#ff7070' : crit ? '#ffd23f' : G.DMG_TYPES[type] || '#fff', crit, opts.noFlash, true);
       if (this.party(target) && !this.party(src)) this.hedgeOnHit(target);   // 對沖基金：量化寬鬆、期權護盾、川普關稅
@@ -1563,7 +1568,7 @@
         if (this.cannonT <= 0) {
           const sk = this.sketch && this.sketch.t > 0 ? this.sketch : null;
           const od = this.overdrive && this.overdrive.t > 0;
-          this.cannonT = G.cannonInterval(this.aura) / (sk || od ? 2 : 1);   // 速寫、引擎超載：減半   // 團隊特效、貓哈氣爆甲可縮短；速寫期間減半
+          this.cannonT = G.cannonInterval(this.aura) / (sk || od ? 2 : 1);   // 速寫、引擎超載：減半   // 團隊特效可縮短；速寫期間減半
           this.fireCannon(0);
         }
       }
@@ -1659,7 +1664,7 @@
       if (this.synBoost && this.synBoost.t > 0) out.push({ id: 'synBoost', icon: G.FX_ICON.synBoost, val: `${Math.ceil(this.synBoost.t)}s`, p: { v: pct(this.synBoost.v), s: Math.ceil(this.synBoost.t) } });
       if (this.sketch && this.sketch.t > 0) out.push({ id: 'sketch', icon: G.FX_ICON.sketch, val: `${Math.ceil(this.sketch.t)}s`, p: { v: pct(this.sketch.chance), s: Math.ceil(this.sketch.t) } });
       // 貓哈氣爆甲的全隊效果
-      if (this.aura.vsStun || this.aura.cannonCut) out.push({ id: 'hiss', icon: G.FX_ICON.hiss, val: `+${pct(this.aura.vsStun || 0)}%`, p: { v: pct(this.aura.vsStun || 0), cut: this.aura.cannonCut || 0 } });
+      if (this.aura.vsStun || this.aura.hissPartyEvade) out.push({ id: 'hiss', icon: G.FX_ICON.hiss, val: `+${pct(this.aura.vsStun || 0)}%`, p: { v: pct(this.aura.vsStun || 0), ev: pct(this.aura.hissPartyEvade || 0) } });
       const sh = party.reduce((a, u) => a + (u.shield || 0), 0);
       if (sh > 0) {   // 護盾剩餘秒數：多人時間不同就顯示範圍（最快～最久）
         const ts = party.filter(u => u.shield > 0 && u.shieldT > 0).map(u => Math.ceil(u.shieldT));

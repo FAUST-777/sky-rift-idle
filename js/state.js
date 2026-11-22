@@ -321,7 +321,7 @@
   };
 
   // 全隊光環 = 出戰中所有人的 party 被動加總 ＋ 飛空艇加成
-  const AURA_MAX = ['inkShield', 'inkStunDmg', 'inkAnimalStun', 'noEnemyCrit', 'qeRegen', 'tariff', 'wolfSkill', 'wolfHalf', 'cannonHalf', 'shieldReborn', 'cannonCrit', 'cannonCritDmg', 'shieldDur', 'shieldAmt', 'shieldDef', 'stunSkillX', 'reflectDef', 'physCrit', 'cannonCut', 'vsStun', 'synergyPow', 'critHeal', 'animalSkillX', 'stunHit', 'cannonVsDefDown', 'stunCritDmg', 'basicPoison', 'reflectCrit', 'reflectCritDmg', 'reflectCritBase', 'reflectCritAdd'];
+  const AURA_MAX = ['inkShield', 'inkStunDmg', 'inkAnimalStun', 'noEnemyCrit', 'qeRegen', 'tariff', 'wolfSkill', 'wolfHalf', 'cannonHalf', 'shieldReborn', 'cannonCrit', 'cannonCritDmg', 'shieldDur', 'shieldAmt', 'shieldDef', 'stunSkillX', 'reflectDef', 'physCrit', 'hissPartyEvade', 'vsStun', 'synergyPow', 'critHeal', 'animalSkillX', 'stunHit', 'cannonVsDefDown', 'stunCritDmg', 'basicPoison', 'reflectCrit', 'reflectCritDmg', 'reflectCritBase', 'reflectCritAdd'];
   G.partyAura = function (synBoost) {
     const aura = {};
     const add = (k, v) => { if (v) aura[k] = (aura[k] || 0) + v; };
@@ -347,8 +347,8 @@
   G.othersBonus = (who, key) => G.partyMembers().filter(w => w !== who).reduce((a, w) => a + (G.passivesOf(w).party[key] || 0), 0);
   G.othersHpPct = who => G.othersBonus(who, 'hpPctOthers');
 
-  // 船砲間隔：團隊特效（取最短）再扣貓哈氣爆甲的 -1 秒，最少 2 秒
-  G.cannonInterval = (aura = G.partyAura()) => Math.max(2, (aura.cannonInterval || G.CANNON_INTERVAL) - (aura.cannonCut || 0) - (aura.captainCut || 0)) * (aura.cannonHalf ? 0.5 : 1) * (aura.wolfHalf ? 0.5 : 1);   // 王牌砲手、華爾街之狼：各自減半
+  // 船砲間隔：團隊特效（取最短）再扣飛船船長的減秒，最少 2 秒
+  G.cannonInterval = (aura = G.partyAura()) => Math.max(2, (aura.cannonInterval || G.CANNON_INTERVAL) - (aura.captainCut || 0)) * (aura.cannonHalf ? 0.5 : 1) * (aura.wolfHalf ? 0.5 : 1);   // 王牌砲手、華爾街之狼：各自減半
   // 全隊普攻暈眩（貓貓士氣）：出戰成員中最好的那個
   G.partyStun = () => G.partyMembers().map(w => G.passivesOf(w).partyStun).filter(Boolean).sort((a, b) => b.chance - a.chance)[0] || null;
 
@@ -416,7 +416,7 @@
       st.def = 0;
     }
     Object.assign(st, {
-      evade: g('evade'), lifesteal: g('lifesteal'), skillDmg: g('skillDmg'), regen: g('regen'), dmgReduce: g('dmgReduce'),
+      evade: g('evade'), hissOnHit: g('hissOnHit'), lifesteal: g('lifesteal'), skillDmg: g('skillDmg'), regen: g('regen'), dmgReduce: g('dmgReduce'),
       summonPower: 1 + g('summonPower'), debuffDur: 1 + g('debuffDur'), animalAura: 1 + g('animalAura'),
       buffDur: 1 + g('buffDur'), buffPow: 1 + g('buffPow'), shieldPow: 1 + g('shieldPow'), vsPoison: g('vsPoison'), basicDmg: g('basicDmg'), hpSlam: g('hpSlam'), bossSlam: g('bossSlam'), cdr: g('cdr'), bleedHeal: g('bleedHeal'), iai: g('iai'), snipeX: g('snipeX'), bleedCrit: g('bleedCrit'), bleedCritDmg: g('bleedCritDmg'), shipSkill: g('shipSkill'), shipCdr: g('shipCdr'), bashDmg: g('bashDmg'),
     });

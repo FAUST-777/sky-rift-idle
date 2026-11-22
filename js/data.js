@@ -205,10 +205,10 @@ G.SKILLS = {
       more: [{ fx: 'stun', chance: 0.06, val: 1, t: lin(1, 0.125) }], partyAlso: { stunHit: 0.005 } }),   // 全隊打到暈眩敵人回 0.5% 生命
     // 貓哈氣爆甲：捨防禦換輸出（1→5 級）。防禦 -80%→-50%、生命固定 -40%、攻擊 +37%→77%、暴擊傷害 +66%→77%、閃避 +8%→15%、
     //   自身技能冷卻 -15%→-25%、攻速 +5%→15%
-    //   全隊：飛空艇砲擊間隔 -1 秒、打暈眩中的敵人傷害 +50%（隊上有兩隻不疊加，取最大）
+    //   全隊閃避 +15%、打暈眩中的敵人傷害 +50%；被命中時給其他夥伴閃避。
     P('ck_plate',   2, lin(-0.8, 0.075), 'self', 'defPct', { also: { hpPct: lin(-0.4, 0), atkPct: lin(0.37, 0.1), critDmg: lin(0.66, 0.0275), evade: lin(0.08, 0.0175),
-        cdr: lin(0.15, 0.025), spdPct: lin(0.05, 0.025) },
-      partyAlso: { cannonCut: 1, vsStun: 0.5 }, rawKeys: ['cannonCut'] }),
+        cdr: lin(0.15, 0.025), spdPct: lin(0.05, 0.025), hissOnHit: () => 0.25 },
+      partyAlso: { hissPartyEvade: 0.15, vsStun: 0.5 }, descV: { hissT: () => G.HISS_EVADE_T }, rawKeys: ['hissT'] }),
   ],
 
   // 學者：書海全體攻擊、危機意識、多賺金幣
@@ -495,6 +495,7 @@ G.HF_ARB_COST = 1000;                       // 數學模型套利：花費金幣
 G.HF_QE = { t: 13, gap: 15 };               // 熊市「量化寬鬆」：持續、間隔秒數
 G.HF_TARIFF = { v: 0.15, t: 4, gap: 12 };   // 期權交易「川普關稅」：全隊受到傷害 -15%
 G.HF_OPTIONS_T = 5;                         // 期權交易護盾持續秒數
+G.HISS_EVADE_T = 5;                       // 貓哈氣爆甲被命中給夥伴閃避的秒數
 G.INK_SHIELD_T = 8;                        // 暗影墨水護盾持續秒數
 // 內線交易：hpCut = 每次生成護盾時扣掉目前生命的比例、healCut = 受到的回復減少（第 150 輪）、shield = 最大生命倍率（300%→777%）、dur = 護盾秒數、every = 每幾秒生成、atk = 基礎攻擊倍率、dmg = 傷害、per = 敵人每個減益加傷
 G.INSIDER = { every: 5, hpCut: 0.99, healCut: 0.33, shield: lin(3, 1.1925), dur: lin(10, 1.25), dmg: lin(0.1, 2.225), per: lin(0.07, 0.0075) };   // 第 156 輪：取消基礎攻擊 ×2→3
@@ -531,7 +532,7 @@ G.SUMMONS = {
 };
 // 狀態圖示
 G.FX_ICON = {
-  atkUp: '⚔️', spdUp: '💨', defUp: '🛡️', dmgReduce: '🧱', critUp: '🎯', evade: '🌀', skillDmg: '✨', animalSkill: '🐾', tome: '📚', critDown: '🥴', arcane: '🔮', arcaneCount: '🔮', qe: '💵', tariff: '📜', hfCdr: '📈', shadow: '🌑', shadowCount: '🌑', stunHunter: '🔫', overdrive: '⚙️', reflectX: '🦌', coverFire: '🏴‍☠️', snipeX: '💥', snipeCount: '🎯', bloodRush: '⏩', nextExecute: '🪓', fever: '🔥', bloodShare: '❣️', hpUp: '❤️', synBoost: '📣', regen: '💚', breeze: '🍃', reflectUp: '💅', nextSkill: '🦴', shieldWall: '🏰', stunSkill: '💫', sketch: '🎨', hiss: '😾',
+  atkUp: '⚔️', spdUp: '💨', defUp: '🛡️', dmgReduce: '🧱', critUp: '🎯', evade: '🌀', skillDmg: '✨', animalSkill: '🐾', tome: '📚', critDown: '🥴', arcane: '🔮', arcaneCount: '🔮', qe: '💵', tariff: '📜', hfCdr: '📈', shadow: '🌑', shadowCount: '🌑', stunHunter: '🔫', overdrive: '⚙️', reflectX: '🦌', coverFire: '🏴‍☠️', snipeX: '💥', snipeCount: '🎯', bloodRush: '⏩', nextExecute: '🪓', fever: '🔥', bloodShare: '❣️', hpUp: '❤️', synBoost: '📣', regen: '💚', breeze: '🍃', reflectUp: '💅', nextSkill: '🦴', shieldWall: '🏰', stunSkill: '💫', sketch: '🎨', hiss: '😾', hissEvade: '🌀',
   shield: '🔰', taunt: '😤', morale: '🎖️', frenzy: '🐾',
   stun: '💫', fear: '😱', decay: '🥀', doom: '💀', defDown: '💔', slow: '🐌', blind: '🌫️', bleed: '🩸', poison: '☠️',
 };
