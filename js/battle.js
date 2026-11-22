@@ -29,6 +29,7 @@
 
     preload() {
       // 自己畫的圖（assets/manifest.js 有登記才會載入）
+      this.load.spritesheet('catBoss', window.CAT_BOSS_SHEET, { frameWidth: 64, frameHeight: 64 });
       const ov = window.ASSET_OVERRIDES || {};
       Object.entries(ov).forEach(([key, url]) => this.load.image('ov_' + key, url));
       // 內嵌的美術（base64，file:// 也能用）
@@ -42,6 +43,9 @@
       this.cameras.main.setZoom(RES).centerOn(W / 2, H / 2);
       const addText = this.add.text.bind(this.add);
       this.add.text = (...a) => addText(...a).setResolution(RES);   // 文字跟著畫布解析度，放大才不會糊
+      this.textures.get('catBoss').setFilter(Phaser.Textures.FilterMode.NEAREST);
+      this.anims.create({ key: 'catBossIdle', frames: this.anims.generateFrameNumbers('catBoss', { frames: [0, 1, 0, 2] }), frameRate: 4, repeat: -1 });
+      this.anims.create({ key: 'catBossAttack', frames: this.anims.generateFrameNumbers('catBoss', { frames: [3, 4, 5] }), frameRate: 14 });
       this.texVer = 0;
       this.units = [];
       this.enemies = [];
@@ -196,7 +200,7 @@
     }
 
     makeUnit(o) {
-      const img = this.add.image(o.x, GROUND, o.texture).setOrigin(0.5, o.originY || 0.95).setScale(o.scale || 1.1).setDepth(10 + (o.side === 'enemy' ? 1 : 0));
+      const img = (o.catBoss ? this.add.sprite(o.x, GROUND, o.texture) : this.add.image(o.x, GROUND, o.texture)).setOrigin(0.5, o.originY || 0.95).setScale(o.scale || 1.1).setDepth(10 + (o.side === 'enemy' ? 1 : 0));
       if (o.flip) img.setFlipX(true);
       // 自製圖片可能不是 64px 寬，等比例縮成一樣大
       if (o.texture.startsWith('ov_')) img.setScale((o.scale || 1.1) * 64 / img.width);
@@ -237,13 +241,14 @@
       const ps = G.passivesOf(who);
       u.skills = this.memberSkills(who);
       u.procs = ps.proc;
+      u.inkOwner = !!ps.party.inkShield;
       u.special = ps.special;
     }
 
     buildParty() {
       this.units.forEach(u => u.img.destroy());
       this.units = [];
-      this.animal = null; this.minion = null;
+      this.animal = null; this.minion = null; this.catBoss = null;
       (this.wraiths || []).forEach(w => w.img.destroy()); this.wraiths = [];
       const members = G.partyMembers().map(w => this.memberUnit(w));
       this.hero = members[0];
@@ -414,7 +419,10 @@
       this.addFx(target, id, val, dur);
       if (newStun && this.fxv(target, 'stun')) {
         this.floatText(target.img.x, this.barY(target) - 12, G.t('battle.stun'), '#ffe066', 12);
-        if (target.side === 'enemy' && this.aura.inkShield) this.applyInkShield();
+        if (target.side === 'enemy' && this.aura.inkShield) {
+          this.summonCatBoss();
+          this.applyInkShield();
+        }
       }
     }
 
@@ -478,7 +486,7 @@
     boneRank() { return Math.max(0, ...this.partyAlive().filter(p => p.kind !== 'summon').map(p => (p.special.boneStorm || {}).r || 0)); }
     legionRank() { return Math.max(0, ...this.partyAlive().filter(p => p.kind !== 'summon').map(p => (p.special.undeadLegion || {}).r || 0)); }
     pactRank() { return Math.max(0, ...this.partyAlive().filter(p => p.kind !== 'summon').map(p => (p.special.deathPact || {}).r || 0)); }
-    summonCount() { return (this.minionAlive() ? 1 : 0) + (this.wraiths || []).length; }
+    summonCount() { return (this.minionAlive() ? 1 : 0) + (this.catBoss?.unit.alive ? 1 : 0) + (this.wraiths || []).length; }
     pactDebuffs() { return Math.max(0, ...this.enemiesAlive().map(e => DEBUFF_IDS.filter(id => this.fxv(e, id)).length)); }
     // 死亡契約的加成：k = G.DEATH_PACT 的欄位；need = 需要幾隻召喚物在場
     pactV(k, need = 0) {
@@ -912,6 +920,7 @@
     }
 
     lunge(u) {
+      if (u.catBoss) u.img.play('catBossAttack', true);
       if (u.rig) this.rigPlay(u, 'attack');   // 骨架動畫：揮劍
       const dir = this.party(u) ? 1 : -1;
       this.tweens.add({ targets: u.img, x: u.homeX + 16 * dir, duration: 90, yoyo: true, ease: 'Quad.out' });
@@ -1046,11 +1055,15 @@
           if (!this.valid(t)) return;
           if (e.stunHeal && !stunHealed && u.alive && this.fxv(t, 'stun')) { stunHealed = true; this.heal(u, Math.round(u.st.maxHp * e.stunHeal)); this.glow(u, '#7dff9a'); }
           const wasAlive = t.alive, wasStunned = this.fxv(t, 'stun') > 0;
-          this.hit(u, t, mult, { skill: true, critBonus: e.critBonus, vsBleed: e.vsBleed, vsPoisonSkill: e.vsPoisonSkill, vsStunSkill: e.vsStunSkill, vsBlind: e.vsBlind, critDmgBonus: e.critDmgBonus, critFinalX: e.critFinalX, critHealMax: e.critHealMax, castState, stunBonus: e.stunBonus, elseDmgPct: e.elseDmgPct, breakStun: e.breakStun, drain: e.drain, noFlash: targets.length > 1, nextBonus });
+          const damage = this.hit(u, t, mult, { skill: true, critBonus: e.critBonus, vsBleed: e.vsBleed, vsPoisonSkill: e.vsPoisonSkill, vsStunSkill: e.vsStunSkill, vsBlind: e.vsBlind, critDmgBonus: e.critDmgBonus, critFinalX: e.critFinalX, critHealMax: e.critHealMax, castState, stunBonus: e.stunBonus, elseDmgPct: e.elseDmgPct, breakStun: e.breakStun, drain: e.drain, noFlash: targets.length > 1, nextBonus });
           if (e.stunHunter && wasStunned) this.addFx(u, 'stunHunter', e.stunHunter.v, e.stunHunter.t);   // 大爆射一波！
           if (e.feverOnKill && wasAlive && !t.alive) this.startFever(u, e.feverOnKill);   // 處決擊殺
           const ss = this.fxv(u, 'stunSkill');   // 乖狗狗：動物系技能命中機率暈眩
-          if (ss && this.valid(t) && Math.random() < ss * this.procMult(u) * (this.fxv(t, 'stun') ? G.STUN.procMult : 1)) this.debuff(u, t, 'stun', 1, 1.5);
+          const ink = damage > 0 && this.party(u) && u.st.dmgType === 'animal' ? this.aura.inkAnimalStun || 0 : 0;
+          if ((ss || ink) && this.valid(t)) {
+            const chance = ss * this.procMult(u) * (this.fxv(t, 'stun') ? G.STUN.procMult : 1) + ink;
+            if (Math.random() < chance) this.debuff(u, t, 'stun', 1, 1.5);
+          }
         });
         const delay = (e.fromShip && this.shipImg ? ({ cannon: 400, nuke: 620, barrage: 460 }[e.fromShip] || 420) : 0) + h * 130;   // 飛彈飛到才算命中
         if (delay === 0) doHit(); else this.time.delayedCall(delay, () => { if (u.alive) { doHit(); this.checkWaveEnd(); } });
@@ -1132,6 +1145,21 @@
     minionAlive() { return !!(this.minion && this.minion.unit.alive); }
     summonMinion(owner, kind, power) {
       if (this.minionAlive()) return;
+      const unit = this.makeMinion(owner, kind, power);
+      this.minion = { kind, unit, owner };
+    }
+
+    summonCatBoss() {
+      if (this.catBoss?.unit.alive) return;
+      const owner = this.partyAlive().find(u => u.inkOwner);
+      if (!owner) return;
+      const golem = G.skillDef('necromancer', 'nc_golem');
+      const { kind, power } = golem.fx(golem.v(1), 1).summonMinion;
+      const unit = this.makeMinion(owner, kind, power, true);
+      this.catBoss = { unit, owner };
+    }
+
+    makeMinion(owner, kind, power, catBoss = false) {
       const S = G.SUMMONS[kind], sp = power * (owner.st.summonPower || 1);
       const st = {
         maxHp: Math.round(owner.st.maxHp * S.stats.hp * sp), atk: owner.st.atk * S.stats.atk * sp, def: owner.st.def * S.stats.def * sp,
@@ -1139,14 +1167,20 @@
       };
       const lr = this.legionRank(); if (lr) st.maxHp = Math.round(st.maxHp * (1 + G.UNDEAD_LEGION.hp(lr)));   // 亡靈軍團：召喚物生命
       if (kind === 'golem') st.maxHp = Math.max(1, Math.round(st.maxHp * G.GOLEM_HP_FINAL));   // 第 177 輪：石魔人削弱，生命最後 ×33%
-      const unit = this.makeUnit({ side: 'party', kind: 'summon', minion: kind, st, x: 224, texture: 'summon_' + kind, originY: 0.94, scale: 0.85 });
+      const x = catBoss ? 263 : 224;
+      const unit = this.makeUnit({ side: 'party', kind: 'summon', minion: kind, catBoss, st, x,
+        texture: catBoss ? 'catBoss' : 'summon_' + kind, originY: 0.94, scale: catBoss ? 1.05 : 0.85 });
+      if (catBoss) {
+        unit.img.play('catBossIdle');
+        unit.img.on('animationcomplete-catBossAttack', () => unit.img.play('catBossIdle'));
+      }
       unit.img.setAlpha(0);
       this.tweens.add({ targets: unit.img, alpha: 1, duration: 300 });
       const sk = G.SUMMON_SKILLS[kind];   // 召喚物自己的技能（挑釁／箭雨）
       if (sk) unit.skills = [{ def: sk, rank: 1, cd: sk.cd0 }];
       this.units.push(unit);
-      this.minion = { kind, unit, owner };
-      this.floatText(224, GROUND - 80, G.t('summon.' + kind), '#c99bff', 15, 900);
+      this.floatText(x, GROUND - 80, G.t('summon.' + (catBoss ? 'catBoss' : kind)), '#c99bff', 15, 900);
+      return unit;
     }
 
     // 飛船船長：飛空艇的各種發射動畫（傷害由技能本身結算）
@@ -1193,8 +1227,9 @@
 
     // 德魯伊：召喚動物（同時只有一隻），在場時給全隊光環
     summonAnimal(owner, kind, auraV) {
-      this.units.filter(x => x.kind === 'summon').forEach(x => { x.alive = false; x.img.destroy(); });
-      this.units = this.units.filter(x => x.kind !== 'summon');
+      const replaced = this.units.filter(x => x.kind === 'summon' && !x.catBoss);
+      replaced.forEach(x => { x.alive = false; x.img.destroy(); });
+      this.units = this.units.filter(x => !replaced.includes(x));
       const A = G.ANIMALS[kind], sp = owner.st.summonPower || 1;
       const st = {
         maxHp: Math.round(owner.st.maxHp * A.stats.hp * sp), atk: owner.st.atk * A.stats.atk * sp, def: owner.st.def * A.stats.def * sp,
@@ -1228,8 +1263,10 @@
         this.tweens.add({ targets: u.img, alpha: 0, duration: 300, onComplete: () => u.img.destroy() });
         this.units = this.units.filter(x => x !== u);
         if (this.animal && this.animal.unit === u) { this.animal = null; this.computeAura(); }
-        if (this.minion && this.minion.unit === u) {   // 召喚物倒下
-          const o = this.minion.owner; this.minion = null;
+        const slot = u.catBoss ? 'catBoss' : 'minion';
+        if (this[slot]?.unit === u) {   // 召喚物倒下
+          const o = this[slot].owner;
+          this[slot] = null;
           // 亡靈軍團：召喚物倒下 → 屍爆，對敵方全體造成（召喚物＋主人最大生命）的傷害，無視防禦
           if (this.legionRank() > 0) {
             const dmg = Math.max(1, Math.round(u.st.maxHp + (o ? o.st.maxHp : 0)));
@@ -1614,7 +1651,7 @@
         out.push({ id: 'shield', icon: G.FX_ICON.shield, val: G.fmt(sh), p: { v: G.fmt(sh), s: !ts.length ? '?' : lo === hi ? hi : `${lo}～${hi}` } });
       }
       const taunter = party.find(u => u.taunt.t > 0);
-      if (taunter) out.push({ id: 'taunt', icon: G.FX_ICON.taunt, val: `${Math.ceil(taunter.taunt.t)}s`, p: { name: taunter.minion ? G.t('minion.' + taunter.minion) : G.whoName(taunter.key), s: Math.ceil(taunter.taunt.t) } });
+      if (taunter) out.push({ id: 'taunt', icon: G.FX_ICON.taunt, val: `${Math.ceil(taunter.taunt.t)}s`, p: { name: taunter.minion ? G.t('minion.' + (taunter.catBoss ? 'catBoss' : taunter.minion)) : G.whoName(taunter.key), s: Math.ceil(taunter.taunt.t) } });
       // 敵人 debuff 不放這裡，改顯示在每隻敵人腳下（drawDebuffLabel）
       return out;
     }
