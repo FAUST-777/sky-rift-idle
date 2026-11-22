@@ -67,7 +67,7 @@
       });
       Object.keys(G.ANIMALS).forEach(k => this.tex('animal_' + k, 64, 64, ctx => G.ART.drawAnimal(ctx, k)));
       Object.keys(G.SUMMONS).filter(k => k !== 'golem').forEach(k => this.tex('summon_' + k, 64, 64, ctx => G.ART.drawSummon(ctx, k)));
-      ['cat', 'dog', 'turtle', 'eagle', 'moth'].forEach(k => this.tex('shelter_' + k, 64, 64, ctx => G.ART.drawShelter(ctx, k)));   // 浪浪收容所所長的召喚物
+      this.createSummonPixels();
 
       // 背景
       this.sky = this.add.graphics();
@@ -535,22 +535,39 @@
     pactSummon(k) { return this.pactV(k, 2); }                                // 召喚物（召喚物 ≥2）
     pactPerDebuff(k) { return this.pactV(k) * this.pactDebuffs(); }           // 召喚物：每個減益
 
+    createSummonPixels() {
+      const animations = {
+        Idle: { frames: [0, 1, 0, 3], rate: 4, repeat: -1 },
+        Walk: { frames: [1, 2, 3, 4], rate: 9, repeat: -1 },
+        Attack: { frames: [5, 6, 7], rate: 13, repeat: 0 },
+        Hit: { frames: [8, 9], rate: 13, repeat: 0 },
+      };
+      for (const kind of G.ART.summonPixels) {
+        const key = 'pixelSummon_' + kind, canvas = G.ART.canvas(640, 64), ctx = canvas.getContext('2d');
+        for (let frame = 0; frame < 10; frame++) {
+          ctx.save();ctx.translate(frame * 64, 0);ctx.beginPath();ctx.rect(0, 0, 64, 64);ctx.clip();
+          G.ART.drawSummonFrame(ctx, kind, frame);ctx.restore();
+        }
+        const texture = this.textures.addCanvas(key, canvas);
+        texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
+        for (let frame = 0; frame < 10; frame++) texture.add(frame, 0, frame * 64, 0, 64, 64);
+        for (const [name, spec] of Object.entries(animations)) {
+          const airborne = ['wraith', 'eagle', 'moth'].includes(kind);
+          const frames = name === 'Idle' && airborne ? [0, 2, 3, 4] : spec.frames;
+          this.anims.create({ key: key + name, frames: frames.map(frame => ({ key, frame })), frameRate: spec.rate, repeat: spec.repeat });
+        }
+      }
+    }
+    summonPose(img, walking) {
+      const current = img.anims.currentAnim?.key;
+      if (img.anims.isPlaying && (current?.endsWith('Attack') || current?.endsWith('Hit'))) return;
+      img.play(img.texture.key + (walking ? 'Walk' : 'Idle'), true);
+    }
+
     // 怨靈召喚：飄在死靈頭上的尖刺骷髏頭，不會被打、不會死
     summonWraith(owner, w) {
-      if (!this.textures.exists('wraith')) this.tex('wraith', 34, 34, ctx => {
-        ctx.fillStyle = '#f2efe4';
-        for (let i = 0; i < 9; i++) {   // 尖刺
-          const a = -Math.PI * 0.95 + i * Math.PI * 0.95 / 4;
-          ctx.beginPath(); ctx.moveTo(17 + Math.cos(a - 0.22) * 10, 16 + Math.sin(a - 0.22) * 10);
-          ctx.lineTo(17 + Math.cos(a) * 16, 16 + Math.sin(a) * 16); ctx.lineTo(17 + Math.cos(a + 0.22) * 10, 16 + Math.sin(a + 0.22) * 10); ctx.fill();
-        }
-        ctx.beginPath(); ctx.arc(17, 16, 10, 0, Math.PI * 2); ctx.fill(); ctx.fillRect(12, 22, 10, 7);
-        ctx.fillStyle = '#1b1b2a'; ctx.beginPath(); ctx.arc(13.5, 16, 2.6, 0, Math.PI * 2); ctx.arc(20.5, 16, 2.6, 0, Math.PI * 2); ctx.fill();
-        ctx.fillRect(15, 26, 1.2, 3); ctx.fillRect(18, 26, 1.2, 3);
-        ctx.fillStyle = 'rgba(160,255,170,.9)'; ctx.beginPath(); ctx.arc(13.5, 16, 1, 0, Math.PI * 2); ctx.arc(20.5, 16, 1, 0, Math.PI * 2); ctx.fill();
-      });
       this.wraiths = (this.wraiths || []).filter(x => x.owner !== owner || (x.img.destroy(), false));
-      const img = this.add.image(owner.img.x, owner.img.y - 70, 'wraith').setDepth(42).setAlpha(0);
+      const img = this.add.sprite(owner.img.x, owner.img.y - 70, 'pixelSummon_wraith', 0).setDepth(42).setScale(0.66).setAlpha(0);
       this.tweens.add({ targets: img, alpha: 0.95, duration: 300 });
       this.wraiths.push({ owner, img, t: w.t, atk: w.atk, spd: w.spd, curse: w.curse, atkCd: 0.3 });
       this.floatText(owner.img.x, this.barY(owner) - 40, G.t('summon.wraith'), '#e8e4d8', 15, 900);
@@ -567,7 +584,8 @@
         w.atkCd = 1 / Math.max(0.25, this.spdOf(o) * (1 + w.spd + this.pactPerDebuff('spd')));
         const t = this.targetFor(o);
         if (!t) return true;
-        const k = this.add.image(w.img.x, w.img.y, 'wraith').setDepth(41).setScale(0.45);
+        w.img.play('pixelSummon_wraithAttack', true);
+        const k = this.add.image(w.img.x, w.img.y, 'pixelSummon_wraith', 6).setDepth(41).setScale(0.29);
         this.tweens.add({ targets: k, x: t.img.x, y: t.img.y - 34, duration: 220, onComplete: () => {
           k.destroy();
           if (!this.valid(t) || !o.alive) return;
@@ -593,7 +611,7 @@
     }
     // 老鷹：飛在所長頭上，羽毛飛鏢打全體；不會被打，所長倒下時替死
     summonEagle(owner, e) {
-      const img = this.add.image(owner.img.x, owner.img.y - 70, 'shelter_eagle').setDepth(42).setScale(0.5).setAlpha(0);
+      const img = this.add.sprite(owner.img.x, owner.img.y - 70, 'pixelSummon_eagle', 0).setDepth(42).setScale(0.5).setAlpha(0);
       this.tweens.add({ targets: img, alpha: 1, duration: 300 });
       this.eagles.push({ owner, img, atk: e.atk, revive: e.revive, crit: e.crit, atkCd: 0.4 });
       this.floatText(owner.img.x, this.barY(owner) - 40, G.t('summon.eagle'), '#ffd27a', 15, 900);
@@ -604,6 +622,7 @@
         e.atkCd -= dt;
         if (e.atkCd > 0) return;
         e.atkCd = 1 / Math.max(0.25, this.spdOf(e.owner) * 2 * (1 + this.homeV('spd')));   // 攻速 = 所長 ×2（浪浪一個家再加）
+        e.img.play('pixelSummon_eagleAttack', true);
         this.enemiesAlive().forEach((t, i) => {
           const k = this.add.image(e.img.x, e.img.y + 4, 'ms_feather' + G.randInt(0, MISSILE_VARIANTS - 1)).setDepth(41).setScale(0.8);
           k.rotation = Math.atan2(t.img.y - 34 - e.img.y, t.img.x - e.img.x);
@@ -629,8 +648,8 @@
         st = { maxHp: o.maxHp * P.stats.hp, atk: o.atk * sp, def: o.def * P.stats.def, spd: o.spd * p.power };
       } else st = { maxHp: o.maxHp * P.stats.hp * sp, atk: o.atk * P.stats.atk * sp, def: o.def * P.stats.def * sp, spd: P.spd };
       Object.assign(st, { maxHp: Math.max(1, Math.round(st.maxHp)), crit: 5, critDmg: 1.5, ranged: false, range: P.range, dmgType: 'animal', missile: P.missile || null });
-      const unit = this.makeUnit({ side: 'party', kind: 'summon', pet: p.kind, st, x: P.x, texture: 'shelter_' + p.kind, originY: 0.94, scale: P.scale });
-      unit.img.setAlpha(0);
+      const unit = this.makeUnit({ side: 'party', kind: 'summon', pet: p.kind, st, x: P.x, texture: 'pixelSummon_' + p.kind, spriteAnim: true, originY: 0.94, scale: P.scale });
+      unit.img.play(unit.texture + 'Idle').setAlpha(0);
       this.tweens.add({ targets: unit.img, alpha: 1, duration: 300 });
       const sk = G.SHELTER_SKILLS[p.kind];
       unit.skills = [{ def: sk, rank: p.r, cd: sk.cd0 }];
@@ -643,13 +662,14 @@
     // 巨大飛蛾：所長以外的隊友頭上各一隻
     mothTargets(u) { return this.partyAlive().filter(p => p !== u && p.kind !== 'summon' && !(this.moths || []).some(m => m.host === p)); }
     summonMoth(owner, host, m) {
-      const img = this.add.image(host.img.x, host.img.y - 70, 'shelter_moth').setDepth(43).setScale(0.45).setAlpha(0);
+      const img = this.add.sprite(host.img.x, host.img.y - 70, 'pixelSummon_moth', 0).setDepth(43).setScale(0.45).setAlpha(0);
       this.tweens.add({ targets: img, alpha: 0.95, duration: 300 });
       this.moths.push({ owner, host, img, heal: m.heal, revive: m.revive });
       this.floatText(host.img.x, this.barY(host) - 40, G.t('summon.moth'), '#ffe9a8', 14, 900);
     }
     mothRegen(u) { const m = (this.moths || []).find(x => x.host === u); return m ? m.heal : 0; }
     mothDust(m) {
+      m.img.play('pixelSummon_mothAttack', true);
       for (let i = 0; i < 3; i++) {
         const d = this.add.circle(m.img.x + G.rand(-8, 8), m.img.y + 6, 1.6, 0xffe9a8, 0.9).setDepth(41);
         this.tweens.add({ targets: d, y: m.host.img.y - 30, alpha: 0, duration: 600, delay: i * 90, onComplete: () => d.destroy() });
@@ -662,6 +682,7 @@
       if (!f) return false;
       u.hp = Math.max(1, Math.round(u.st.maxHp * f.revive));
       if (e) this.eagles = this.eagles.filter(x => x !== e); else this.moths = this.moths.filter(x => x !== m);
+      f.img.play(f.img.texture.key + 'Hit');
       this.tweens.add({ targets: f.img, alpha: 0, scale: 1.4, duration: 400, onComplete: () => f.img.destroy() });
       this.glow(u, e ? '#ffd27a' : '#ffe9a8');
       this.floatText(u.img.x, this.barY(u) - 40, G.t(e ? 'battle.eagleSave' : 'battle.mothSave'), e ? '#ffd27a' : '#ffe9a8', 15, 1000);
@@ -1027,6 +1048,7 @@
       if (!this.doomBlasting && u.doomStacks) u.doomStacks.forEach(s => { s.acc += amount; });   // 死亡詛咒：每層都記錄受到的傷害（引爆本身不算）
       this.floatText(u.img.x + G.rand(-10, 10), this.barY(u) - 12, (crit ? G.t('battle.crit') + ' ' : '') + (amount >= 10000 ? '**' : amount >= 1000 ? '*' : '') + G.fmt(amount), color, crit ? 18 : quiet ? 12 : 14);
       // 受擊閃一下：先停掉上一次的閃爍再從 1 開始，不然連續被打會停在半透明
+      if (u.pet && u.alive) u.img.play(u.texture + 'Hit', true);
       if (u.rig && u.alive && !quiet) {   // 骨架動畫：後仰＋閃白（不用半透明閃爍）
         this.rigPlay(u, 'hit');
         u.img.setTintFill(0xffffff);
@@ -1042,6 +1064,7 @@
         if (w) {
           u.hp = u.st.maxHp;   // 替死後生命回滿
           this.wraiths = this.wraiths.filter(x => x !== w);
+          w.img.play('pixelSummon_wraithHit');
           this.tweens.add({ targets: w.img, alpha: 0, scale: 1.8, duration: 400, onComplete: () => w.img.destroy() });
           this.floatText(u.img.x, this.barY(u) - 40, G.t('battle.grudgeSave'), '#c99bff', 15, 1000);
           return;
@@ -1136,6 +1159,7 @@
         if (bp && this.valid(t) && Math.random() < bp * this.procMult(u) * (this.fxv(t, 'stun') ? G.STUN.procMult : 1)) this.debuff(u, t, 'poison', 1, 5);
       };
       if (u.st.missile) {
+        if (u.pet) u.img.play(u.texture + 'Attack', true);
         let i = 0;
         targets.forEach(t => { for (let s = 0; s < shots; s++) this.shoot(u, t, u.st.missile, i++, () => onHit(t)); });
         if (u.st.missile === 'cat') this.glow(u, '#ffe066');
@@ -1220,7 +1244,10 @@
       // 視覺：有投射物的職業射一輪，近戰撲上去
       if (targets.length) {
         if (e.fromShip && this.shipImg) this.shipVolley(e.fromShip, targets, hits);
-        else if (u.st.missile) targets.forEach((t, i) => { for (let h = 0; h < Math.min(3, hits); h++) this.shoot(u, t, u.st.missile, i * 3 + h); });
+        else if (u.st.missile) {
+          if (u.pet) u.img.play(u.texture + 'Attack', true);
+          targets.forEach((t, i) => { for (let h = 0; h < Math.min(3, hits); h++) this.shoot(u, t, u.st.missile, i * 3 + h); });
+        }
         else this.lunge(u);
         targets.forEach(t => {
           const ring = this.add.circle(t.img.x, t.img.y - 30, 10, Phaser.Display.Color.HexStringToColor(col).color, 0.55).setDepth(45);
@@ -1691,6 +1718,8 @@
       }
       this.wraithFollow();
       this.shelterFollow();
+      for (const u of this.units) if (u.pet && u.alive) this.summonPose(u.img, walking);
+      for (const follower of [...(this.wraiths || []), ...(this.eagles || []), ...(this.moths || [])]) this.summonPose(follower.img, walking);
       this.drawBars();
     }
 
