@@ -277,7 +277,7 @@ G.I18N['zh-TW'] = {
   'skill.dp_sketch.name': '速寫', 'skill.dp_sketch.desc': '8 秒內船砲間隔減半，每發 {v}% 機率暈眩全體。施放時全隊冷卻 -2 秒、增益延長 {v2} 秒',
   'skill.dp_nightmare.name': '夢魘畫布', 'skill.dp_nightmare.desc': '全體 {v}% 傷害，敵人命中 -30%、攻速 -20%，5 秒',
   'skill.dp_masterpiece.name': '傑作', 'skill.dp_masterpiece.desc': '全隊攻擊 +{v}%、攻速 +15%，10 秒',
-  'skill.dp_ink.name': '暗影墨水', 'skill.dp_ink.desc': '普攻使敵人命中 -{v}%，3 秒。敵人進入暈眩時，全隊各獲得相當於自身最大生命 {party_inkShield}% 的護盾，持續 {shieldT} 秒。全隊對暈眩敵人傷害 +{party_inkStunDmg}%。隊伍的動物系傷害技能每次命中額外有 {party_inkAnimalStun}% 機率暈眩敵人 1.5 秒。敵人進入暈眩時召喚貓老大（沿用石魔人 Lv.1 的屬性和技能）；貓老大在場時不會重複召喚或刷新。貓老大與石魔人會互相取代，只能有一位在場。',
+  'skill.dp_ink.name': '動物素描', 'skill.dp_ink.desc': '普攻使敵人命中 -{v}%，3 秒。敵人進入暈眩時，全隊各獲得相當於自身最大生命 {party_inkShield}% 的護盾，持續 {shieldT} 秒。全隊對暈眩敵人傷害 +{party_inkStunDmg}%。隊伍的動物系傷害技能每次命中額外有 {party_inkAnimalStun}% 機率暈眩敵人 1.5 秒。敵人進入暈眩時召喚貓老大（沿用石魔人 Lv.1 的屬性和技能，最大生命額外 -{catHpCut}%）；貓老大在場時不會重複召喚或刷新。貓老大與石魔人會互相取代，只能有一位在場。全隊攻速 +{party_inkPartySpd}%。',
   'skill.dp_corrode.name': '腐蝕顏料', 'skill.dp_corrode.desc': '普攻讓敵人防禦 -{v}%（4 秒）。全隊船砲打破防的敵人 +{party_cannonVsDefDown}%',
   'skill.dp_tempo.name': '筆觸節奏', 'skill.dp_tempo.desc': '全隊攻速 +{v}%；打暈眩敵人：暴傷 +{party_stunCritDmg}%、技能最終傷害 ×5',
   'skill.dp_darkart.name': '黑暗藝術', 'skill.dp_darkart.desc': '攻擊 +{v}%',

@@ -1187,6 +1187,7 @@
       };
       const lr = this.legionRank(); if (lr) st.maxHp = Math.round(st.maxHp * (1 + G.UNDEAD_LEGION.hp(lr)));   // 亡靈軍團：召喚物生命
       if (kind === 'golem') st.maxHp = Math.max(1, Math.round(st.maxHp * G.GOLEM_HP_FINAL));   // 第 177 輪：石魔人削弱，生命最後 ×33%
+      if (catBoss) st.maxHp = Math.max(1, Math.round(st.maxHp * (1 - G.CAT_BOSS_HP_CUT)));
       const x = catBoss ? 263 : 224, spriteAnim = kind === 'golem';
       const texture = catBoss ? 'catBoss' : spriteAnim ? 'stoneGolem' : 'summon_' + kind;
       const unit = this.makeUnit({ side: 'party', kind: 'summon', minion: kind, catBoss, st, x,
