@@ -275,7 +275,7 @@ G.I18N['en'] = {
   'skill.dp_sketch.name': 'Quick Sketch', 'skill.dp_sketch.desc': 'For 8s the cannon fires twice as often; each shot {v}% chance to stun all. On cast: party cooldowns -2s, buffs extended {v2}s',
   'skill.dp_nightmare.name': 'Nightmare Canvas', 'skill.dp_nightmare.desc': '{v}% damage to all enemies, enemy accuracy -30% and attack speed -20% for 5s',
   'skill.dp_masterpiece.name': 'Masterpiece', 'skill.dp_masterpiece.desc': 'Party ATK +{v}% and attack speed +15% for 10s',
-  'skill.dp_ink.name': 'Shadow Ink', 'skill.dp_ink.desc': 'Basic attacks lower enemy accuracy by {v}% for 3s',
+  'skill.dp_ink.name': 'Shadow Ink', 'skill.dp_ink.desc': 'Basic attacks lower enemy accuracy by {v}% for 3s. When an enemy becomes stunned, each party member gains a shield equal to {party_inkShield}% of their own max HP for {shieldT}s. Party damage against stunned enemies +{party_inkStunDmg}%',
   'skill.dp_corrode.name': 'Corrosive Paint', 'skill.dp_corrode.desc': 'Basic attacks: enemy DEF -{v}% for 4s. Party cannon +{party_cannonVsDefDown}% vs armor-broken enemies',
   'skill.dp_tempo.name': 'Brush Tempo', 'skill.dp_tempo.desc': 'Party attack speed +{v}%; vs stunned enemies: crit damage +{party_stunCritDmg}% and skill final damage x5',
   'skill.dp_darkart.name': 'Dark Arts', 'skill.dp_darkart.desc': 'ATK +{v}%',

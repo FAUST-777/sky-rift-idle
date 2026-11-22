@@ -8,8 +8,10 @@
 
   G.LANGS = [
     { id: 'zh-TW', name: '繁體中文' },
-    { id: 'en',    name: 'English' },
     { id: 'zh-CN', name: '简体中文' },
+    { id: 'en',    name: 'English' },
+    { id: 'ja',    name: '日本語' },
+    { id: 'ko',    name: '한국어' },
   ];
   G.I18N = {};
   const FALLBACK = 'zh-TW';
@@ -18,6 +20,8 @@
   function detectLang() {
     const nav = (navigator.languages && navigator.languages[0]) || navigator.language || 'en';
     if (/^zh/i.test(nav)) return /(TW|HK|MO|Hant)/i.test(nav) ? 'zh-TW' : 'zh-CN';
+    if (/^ja(?:-|$)/i.test(nav)) return 'ja';
+    if (/^ko(?:-|$)/i.test(nav)) return 'ko';
     return 'en';
   }
   G.settings = { lang: null };

@@ -389,7 +389,7 @@
     debuff(src, target, id, v, t) {
       if (this.party(src) && !this.party(target) && target.alive) this.shadowTick();   // 暗影纏繞：每次施加減益都算 1 次
       const dur = t * ((src.st.debuffDur || 1) + (this.party(src) ? this.aura.debuffDur || 0 : 0));   // 黑暗系團隊特效
-      if (id === 'stun' && target.alive && !this.fxv(target, 'stun')) this.floatText(target.img.x, this.barY(target) - 12, G.t('battle.stun'), '#ffe066', 12);
+      const newStun = id === 'stun' && target.alive && !this.fxv(target, 'stun');
       const val = (id === 'bleed' || id === 'poison') ? this.atkOf(src) * G.DOT[id] * v : v;
       // 米菈：破防持續時間累加（數值取最高），上限 G.DEFDOWN_STACK_CAP 秒
       const f = target.fx[id];
@@ -412,6 +412,27 @@
         return;
       }
       this.addFx(target, id, val, dur);
+      if (newStun && this.fxv(target, 'stun')) {
+        this.floatText(target.img.x, this.barY(target) - 12, G.t('battle.stun'), '#ffe066', 12);
+        if (target.side === 'enemy' && this.aura.inkShield) this.applyInkShield();
+      }
+    }
+
+    applyInkShield() {
+      this.partyAlive().forEach(u => {
+        const amount = Math.round(u.st.maxHp * this.aura.inkShield);
+        if (amount < u.shield) return;
+        u.shield = u.shieldBase = amount;
+        u.shieldDurBase = G.INK_SHIELD_T;
+        u.shieldT = Math.max(u.shieldT || 0, G.INK_SHIELD_T);
+        u.shieldReborn = false;
+        this.glow(u, '#9fd8ff');
+      });
+    }
+
+    inkStunDamage(target, amount) {
+      if (target.side !== 'enemy' || !this.aura.inkStunDmg || !this.fxv(target, 'stun')) return amount;
+      return Math.round(amount * (1 + this.aura.inkStunDmg));
     }
     // fx.doom 只用來顯示／算減益數：t = 最快引爆那層的剩餘秒數
     syncDoom(u) {
@@ -724,6 +745,8 @@
       if (this.fxv(src, 'snipeX')) dmg *= 1 + this.fxv(src, 'snipeX');   // 狙擊爆頭！！！：最終傷害 ×10
       if (opts.skill && this.party(src) && this.aura.animalSkillX && src.st.dmgType === 'animal') dmg *= 1 + this.aura.animalSkillX;   // 牽繩節奏：動物系技能最終傷害 ×2
 
+      if (this.party(src) || src.kind === 'cannon') dmg = this.inkStunDamage(target, dmg);
+
       // 健身者「健身夥伴」：隊友被打時，分一部分傷害到自己身上
       let mine = dmg;
       if (this.party(target) && !this.party(src)) {
@@ -744,7 +767,7 @@
           if (this.hero) this.floatText(this.hero.img.x, this.barY(this.hero) - 40, G.t('battle.arcane'), '#8fd3ff', 16, 1100);
         }
       }
-      this.damage(target, mine, this.party(target) ? '#ff7070' : crit ? '#ffd23f' : G.DMG_TYPES[type] || '#fff', crit, opts.noFlash);
+      this.damage(target, mine, this.party(target) ? '#ff7070' : crit ? '#ffd23f' : G.DMG_TYPES[type] || '#fff', crit, opts.noFlash, true);
       if (this.party(target) && !this.party(src)) this.hedgeOnHit(target);   // 對沖基金：量化寬鬆、期權護盾、川普關稅
       if (this.party(target) && !this.party(src) && target.special.cover && target.alive) this.addFx(target, 'breeze', G.WALL_BREEZE.v, G.WALL_BREEZE.t);   // 掩護：被攻擊後「城牆上微風」
       if (!opts.counter && target.alive && !this.party(target) && this.isDark(src) && this.grudgeV()) this.debuff(src, target, 'bleed', 1, G.GRUDGE.bleedT);   // 咒怨之力：闇屬性每次攻擊上流血
@@ -805,8 +828,9 @@
     }
 
     // 直接扣血（已經算好傷害）：先扣護盾
-    damage(u, amount, color, crit, quiet) {
+    damage(u, amount, color, crit, quiet, fromHit = false) {
       if (!u.alive) return;
+      if (!fromHit) amount = this.inkStunDamage(u, amount);
       let left = amount;
       if (u.shield > 0) {
         const a = Math.min(u.shield, left); u.shield -= a; left -= a;

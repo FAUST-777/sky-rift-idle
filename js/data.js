@@ -242,7 +242,7 @@ G.SKILLS = {
       { v2: lin(2, 1), v2raw: true }),
     A('dp_nightmare',   1, 12, lin(1.3, 0.2),  v => ({ target: 'all', mult: v, debuffs: [{ id: 'blind', v: 0.3, t: 5 }, { id: 'slow', v: 0.2, t: 5 }] })),
     A('dp_masterpiece', 2, 18, lin(0.15, 0.05), v => ({ target: 'none', party: [{ id: 'atkUp', v, t: 10 }, { id: 'spdUp', v: 0.15, t: 10 }] })),
-    P('dp_ink',     0, lin(0.08, 0.04), 'proc', 'blind',   { fx: 'blind', val: 'v', t: 3 }),
+    P('dp_ink',     0, lin(0.08, 0.04), 'proc', 'blind',   { fx: 'blind', val: 'v', t: 3, partyAlso: { inkShield: 1, inkStunDmg: 7.77 }, descV: { shieldT: () => G.INK_SHIELD_T }, rawKeys: ['shieldT'] }),
     // 腐蝕顏料：普攻破防；另外飛空艇砲擊對破防中的敵人傷害 +200%→1000%（多人裝不疊加）
     P('dp_corrode', 0, lin(0.06, 0.03), 'proc', 'defDown', { fx: 'defDown', val: 'v', t: 4, partyAlso: { cannonVsDefDown: lin(2, 2) } }),
     // 筆觸節奏：全隊攻速；另外全隊對暈眩敵人的暴擊傷害 +100%→300%（多人裝不疊加）
@@ -495,6 +495,7 @@ G.HF_ARB_COST = 1000;                       // 數學模型套利：花費金幣
 G.HF_QE = { t: 13, gap: 15 };               // 熊市「量化寬鬆」：持續、間隔秒數
 G.HF_TARIFF = { v: 0.15, t: 4, gap: 12 };   // 期權交易「川普關稅」：全隊受到傷害 -15%
 G.HF_OPTIONS_T = 5;                         // 期權交易護盾持續秒數
+G.INK_SHIELD_T = 8;                        // 暗影墨水護盾持續秒數
 // 內線交易：hpCut = 每次生成護盾時扣掉目前生命的比例、healCut = 受到的回復減少（第 150 輪）、shield = 最大生命倍率（300%→777%）、dur = 護盾秒數、every = 每幾秒生成、atk = 基礎攻擊倍率、dmg = 傷害、per = 敵人每個減益加傷
 G.INSIDER = { every: 5, hpCut: 0.99, healCut: 0.33, shield: lin(3, 1.1925), dur: lin(10, 1.25), dmg: lin(0.1, 2.225), per: lin(0.07, 0.0075) };   // 第 156 輪：取消基礎攻擊 ×2→3
 G.GRUDGE = { regen: 0.01, bleedT: 3, vsFear: 0.5, vsDecayCritDmg: 0.5 };   // vsFear：普攻打恐懼敵人傷害；vsDecayCritDmg：打衰老詛咒敵人暴擊傷害

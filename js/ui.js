@@ -1026,8 +1026,8 @@
           ${G.myId() ? `<button class="btn small" data-act="copyid" style="margin-left:6px">${t('friends.copy')}</button>` : ''}</div>
       </div>
       <div class="set-group">
-        <div class="set-label">🌐 ${t('settings.language')}</div>
-        <div class="chips">${G.LANGS.map(l => `<button class="chip ${G.settings.lang === l.id ? 'on' : ''}" data-act="lang" data-v="${l.id}">${l.name}</button>`).join('')}</div>
+        <label class="set-label" for="settingsLanguage" style="display:block">🌐 ${t('settings.language')}</label>
+        <select id="settingsLanguage" data-act="lang">${G.LANGS.map(l => `<option value="${l.id}" lang="${l.id}"${G.settings.lang === l.id ? ' selected' : ''}>${l.name}</option>`).join('')}</select>
       </div>
       <div class="set-group">
         <div class="set-label">🎵 ${t('settings.music')}</div>
@@ -1197,7 +1197,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
         if (G.exchange(d.dir, n)) exchangeModal();
         break;
       }
-      case 'lang': G.setLang(d.v); break;
+      case 'lang': G.setLang(el.value); break;
       case 'floor': S.autoAdvance = +d.v > S.floor ? true : S.autoAdvance; G.setFloor(+d.v); UI.refresh(); break;
       case 'auto': S.autoAdvance = el.checked; break;
       case 'autosell': S.autoSell[+d.v] = el.checked; break;
@@ -1365,7 +1365,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
     });
     document.addEventListener('change', e => {
       const el = e.target;
-      if (el.matches('input[data-act]')) act(el);
+      if (el.matches('input[data-act], select[data-act="lang"]')) act(el);
       if (el.matches('select[data-act="pclass"]')) G.partnerClass(el.dataset.id, el.value);
     });
     $('modal').addEventListener('click', e => { if (e.target.id === 'modal' && !$('modalCard').querySelector('.prologue')) UI.close(); });
