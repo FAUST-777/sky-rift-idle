@@ -324,6 +324,12 @@
       ctx.strokeStyle = '#5a3a1a'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.moveTo(43.5, 51); ctx.lineTo(41, 58); ctx.stroke();
       ctx.fillStyle = wp.color; ctx.beginPath(); ctx.arc(40.5, 59.5, 2, 0, Math.PI * 2); ctx.fill();
+    } else if (wp.type === 'hammer') {            // 浪浪收容所所長：大錘子（錘頭顏色跟著武器稀有度）
+      ctx.strokeStyle = '#6b4a26'; ctx.lineWidth = 3.2;
+      ctx.beginPath(); ctx.moveTo(42, 60); ctx.lineTo(50, 18); ctx.stroke();
+      ctx.fillStyle = shade(wp.color, 30); rr(ctx, 39, 6, 24, 14, 3); ctx.fill();
+      ctx.fillStyle = shade(wp.color, -25); ctx.fillRect(39, 11, 24, 3);
+      ctx.fillStyle = '#ff9ec7'; ctx.beginPath(); ctx.arc(51, 13, 2.6, 0, Math.PI * 2); ctx.fill();   // 肉球印
     } else if (wp.type === 'axe') {               // 德魯伊：斧頭
       ctx.strokeStyle = '#6b4a26'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.moveTo(42, 60); ctx.lineTo(52, 20); ctx.stroke();
@@ -606,6 +612,22 @@
       ctx.fillStyle = '#c0392b'; ctx.beginPath(); ctx.moveTo(21, 8); ctx.lineTo(27, 11); ctx.lineTo(21, 14); ctx.closePath(); ctx.fill();
       ctx.beginPath(); ctx.moveTo(8, 8); ctx.lineTo(10, 4); ctx.lineTo(13, 8); ctx.closePath(); ctx.moveTo(8, 14); ctx.lineTo(10, 18); ctx.lineTo(13, 14); ctx.closePath(); ctx.fill();
     },
+    knife(ctx) {       // 貓刺客：飛刀
+      ctx.fillStyle = '#5a3a1a'; rr(ctx, 3, 9.5, 7, 3, 1); ctx.fill();
+      ctx.fillStyle = '#e04a4a'; ctx.fillRect(9.5, 8, 1.5, 6);
+      ctx.fillStyle = '#dfe6ee'; ctx.beginPath(); ctx.moveTo(11, 8.5); ctx.lineTo(26, 11); ctx.lineTo(11, 13.5); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.fillRect(12, 10, 10, 1);
+    },
+    shell(ctx) {       // 砲擊烏龜：砲彈＋火光尾
+      ctx.fillStyle = 'rgba(255,150,60,.55)'; ctx.beginPath(); ctx.ellipse(10, 11, 9, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#2f3a2a'; ctx.beginPath(); ctx.arc(19, 11, 5.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.arc(17.5, 9, 1.8, 0, Math.PI * 2); ctx.fill();
+    },
+    feather(ctx) {     // 老鷹：羽毛飛鏢
+      const c = G.pick(['#7a5230', '#9a6a3a', '#e8dcc0']);
+      ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(3, 11); ctx.quadraticCurveTo(14, 4, 26, 11); ctx.quadraticCurveTo(14, 16, 3, 11); ctx.fill();
+      ctx.strokeStyle = shade(c, -50); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(1, 11); ctx.lineTo(25, 11); ctx.stroke();
+    },
     dog(ctx) {         // 遛狗者：衝出去咬的小狗
       const c = G.pick(['#c8925a', '#f2e6d0', '#3b3b3b', '#a0522d']);
       ctx.fillStyle = c;
@@ -652,6 +674,87 @@
       ctx.beginPath(); ctx.arc(40, 36, 15, -1.2, 1.2); ctx.stroke();
       ctx.strokeStyle = '#ddd'; ctx.lineWidth = 0.8;
       ctx.beginPath(); ctx.moveTo(40 + 15 * Math.cos(-1.2), 36 + 15 * Math.sin(-1.2)); ctx.lineTo(40 + 15 * Math.cos(1.2), 36 + 15 * Math.sin(1.2)); ctx.stroke();
+    }
+  };
+
+  // ── 浪浪收容所所長的召喚物（64×64，面向右）：cat 貓刺客、dog 狗拳師、turtle 砲擊烏龜、eagle 老鷹、moth 巨大飛蛾 ──
+  A.drawShelter = function (ctx, kind) {
+    const eye = (x, y, r = 2) => { ctx.fillStyle = '#1b1b2a'; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); };
+    const shadow = () => { ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(32, 60, 17, 4, 0, 0, Math.PI * 2); ctx.fill(); };
+    if (kind === 'cat') {             // 貓刺客：黑貓、紅領巾、蒙面、手拿飛刀
+      shadow();
+      const c = '#3a3540', l = shade(c, 30);
+      ctx.fillStyle = c;
+      ctx.beginPath(); ctx.ellipse(30, 44, 12, 11, 0, 0, Math.PI * 2); ctx.fill();                   // 身體
+      ctx.fillRect(22, 50, 5, 10); ctx.fillRect(33, 50, 5, 10);                                       // 腳
+      ctx.strokeStyle = c; ctx.lineWidth = 4; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(19, 46); ctx.quadraticCurveTo(8, 40, 12, 28); ctx.stroke();        // 尾巴
+      ctx.beginPath(); ctx.arc(34, 26, 11, 0, Math.PI * 2); ctx.fill();                               // 頭
+      ctx.beginPath(); ctx.moveTo(25, 20); ctx.lineTo(26, 9); ctx.lineTo(32, 17); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(36, 16); ctx.lineTo(43, 9); ctx.lineTo(44, 21); ctx.fill();
+      ctx.fillStyle = '#c0392b'; ctx.fillRect(25, 33, 19, 4); ctx.fillRect(22, 34, 5, 9);           // 紅領巾
+      ctx.fillStyle = '#1b1b22'; ctx.fillRect(26, 22, 18, 6);                                         // 蒙面帶
+      ctx.fillStyle = '#ffe066'; ctx.fillRect(33, 23.5, 3, 2.5); ctx.fillRect(39, 23.5, 3, 2.5);      // 眼睛
+      ctx.fillStyle = l; ctx.beginPath(); ctx.arc(44, 42, 3.5, 0, Math.PI * 2); ctx.fill();           // 前爪
+      ctx.fillStyle = '#dfe6ee'; ctx.beginPath(); ctx.moveTo(45, 40); ctx.lineTo(57, 33); ctx.lineTo(47, 43); ctx.closePath(); ctx.fill();   // 飛刀
+    } else if (kind === 'dog') {      // 狗拳師：壯柴犬、紅拳擊手套、頭帶
+      shadow();
+      const c = '#d08a3e', l = '#f3e2c4';
+      ctx.fillStyle = c;
+      ctx.fillRect(19, 46, 8, 14); ctx.fillRect(35, 46, 8, 14);                                       // 腳
+      rr(ctx, 15, 24, 32, 26, 9); ctx.fill();                                                          // 身體
+      ctx.fillStyle = l; ctx.beginPath(); ctx.ellipse(31, 39, 9, 9, 0, 0, Math.PI * 2); ctx.fill();   // 肚子
+      ctx.fillStyle = c; ctx.beginPath(); ctx.arc(34, 17, 11, 0, Math.PI * 2); ctx.fill();            // 頭
+      ctx.beginPath(); ctx.moveTo(25, 11); ctx.lineTo(27, 1); ctx.lineTo(32, 9); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(37, 8); ctx.lineTo(43, 1); ctx.lineTo(44, 12); ctx.fill();
+      ctx.fillStyle = l; ctx.beginPath(); ctx.ellipse(41, 21, 6, 4.5, 0, 0, Math.PI * 2); ctx.fill(); // 嘴
+      eye(38, 15); eye(45, 19, 1.6);
+      ctx.fillStyle = '#e04a4a'; ctx.fillRect(24, 9, 21, 3);                                          // 頭帶
+      ctx.fillStyle = '#d03030';                                                                       // 拳擊手套
+      ctx.beginPath(); ctx.arc(52, 30, 7, 0, Math.PI * 2); ctx.arc(12, 32, 6.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.beginPath(); ctx.arc(50, 27.5, 2, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#f3f3f3'; ctx.fillRect(45, 33, 6, 3); ctx.fillRect(13, 36, 6, 3);
+    } else if (kind === 'turtle') {   // 砲擊烏龜：龜殼上一門大砲
+      shadow();
+      const c = '#5f9a4a', d = '#3f6b2f', sh = '#8a6a3a';
+      ctx.fillStyle = c;
+      ctx.fillRect(16, 50, 7, 9); ctx.fillRect(40, 50, 7, 9);                                         // 腳
+      ctx.beginPath(); ctx.ellipse(52, 46, 7, 6, 0, 0, Math.PI * 2); ctx.fill();                     // 頭
+      eye(54, 44, 1.6);
+      ctx.fillStyle = sh; ctx.beginPath(); ctx.ellipse(31, 46, 20, 13, 0, Math.PI, 0); ctx.fill();   // 龜殼
+      ctx.fillRect(11, 45, 40, 5);
+      ctx.strokeStyle = shade(sh, -40); ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(23, 36); ctx.lineTo(31, 41); ctx.lineTo(39, 36); ctx.moveTo(31, 41); ctx.lineTo(31, 48); ctx.stroke();
+      ctx.fillStyle = '#4a4f57'; rr(ctx, 24, 24, 13, 10, 3); ctx.fill();                             // 砲座
+      ctx.save(); ctx.translate(32, 27); ctx.rotate(-0.45);
+      ctx.fillStyle = '#2f343b'; rr(ctx, 0, -3.5, 24, 7, 2); ctx.fill();                             // 砲管
+      ctx.fillStyle = '#5a616b'; ctx.fillRect(20, -4.5, 4, 9);
+      ctx.restore();
+      ctx.fillStyle = d; ctx.beginPath(); ctx.arc(30, 29, 2.5, 0, Math.PI * 2); ctx.fill();
+    } else if (kind === 'eagle') {    // 老鷹：展翅、白頭、黃嘴
+      const c = '#6a4426', l = '#f4efe2';
+      ctx.fillStyle = c;
+      ctx.beginPath(); ctx.moveTo(30, 34); ctx.quadraticCurveTo(12, 14, 2, 24); ctx.quadraticCurveTo(14, 30, 26, 40); ctx.fill();   // 左翅
+      ctx.beginPath(); ctx.moveTo(34, 34); ctx.quadraticCurveTo(52, 14, 62, 24); ctx.quadraticCurveTo(50, 30, 38, 40); ctx.fill(); // 右翅
+      ctx.beginPath(); ctx.ellipse(32, 40, 8, 12, 0, 0, Math.PI * 2); ctx.fill();                   // 身體
+      ctx.beginPath(); ctx.moveTo(27, 50); ctx.lineTo(32, 60); ctx.lineTo(37, 50); ctx.fill();       // 尾巴
+      ctx.fillStyle = l; ctx.beginPath(); ctx.arc(35, 27, 7, 0, Math.PI * 2); ctx.fill();            // 白頭
+      ctx.fillStyle = '#f0b030'; ctx.beginPath(); ctx.moveTo(40, 25); ctx.lineTo(47, 28); ctx.lineTo(40, 31); ctx.closePath(); ctx.fill();
+      eye(37, 25.5, 1.6);
+      ctx.strokeStyle = shade(c, -30); ctx.lineWidth = 1;
+      ctx.beginPath(); [10, 18, 46, 54].forEach(x => { ctx.moveTo(x, 22); ctx.lineTo(x + 3, 30); }); ctx.stroke();
+    } else {                          // 巨大飛蛾：毛茸茸、翅膀有眼紋
+      const w = '#e9dcb4', d = '#b89a5a';
+      ctx.fillStyle = w;
+      ctx.beginPath(); ctx.ellipse(18, 26, 15, 12, -0.4, 0, Math.PI * 2); ctx.ellipse(46, 26, 15, 12, 0.4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(20, 42, 10, 8, 0.3, 0, Math.PI * 2); ctx.ellipse(44, 42, 10, 8, -0.3, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = d; [[16, 26], [48, 26]].forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill(); });
+      ctx.fillStyle = '#3a2f2a'; [[16, 26], [48, 26]].forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 2.4, 0, Math.PI * 2); ctx.fill(); });
+      ctx.fillStyle = '#d8c79a'; ctx.beginPath(); ctx.ellipse(32, 34, 6, 14, 0, 0, Math.PI * 2); ctx.fill();   // 身體
+      ctx.fillStyle = '#fff6d8'; ctx.beginPath(); ctx.arc(32, 21, 6, 0, Math.PI * 2); ctx.fill();               // 毛領
+      eye(29.5, 20, 1.5); eye(34.5, 20, 1.5);
+      ctx.strokeStyle = d; ctx.lineWidth = 1.3; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(30, 15); ctx.quadraticCurveTo(25, 6, 20, 7); ctx.moveTo(34, 15); ctx.quadraticCurveTo(39, 6, 44, 7); ctx.stroke();   // 觸角
     }
   };
 

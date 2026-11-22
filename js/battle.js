@@ -11,7 +11,7 @@
   const RES = Math.min(3, Math.max(2, Math.round(window.devicePixelRatio || 1)));   // 戰鬥畫布解析度倍數（座標仍是 480×300）
   const PARTY_X = [178, 132, 86, 40];
   const ENEMY_X = [305, 355, 405];
-  const BUFF_IDS = ['qe', 'tariff', 'breeze', 'atkUp', 'spdUp', 'defUp', 'dmgReduce', 'critUp', 'evade', 'hissEvade', 'skillDmg', 'regen', 'reflectUp', 'nextSkill', 'shieldWall', 'stunSkill', 'animalSkill', 'hpUp', 'bloodShare', 'snipeX', 'reflectX', 'stunHunter'];
+  const BUFF_IDS = ['qe', 'tariff', 'breeze', 'atkUp', 'spdUp', 'defUp', 'dmgReduce', 'critUp', 'evade', 'hissEvade', 'skillDmg', 'regen', 'reflectUp', 'nextSkill', 'shieldWall', 'stunSkill', 'animalSkill', 'hpUp', 'bloodShare', 'snipeX', 'reflectX', 'stunHunter', 'scpDef', 'mothHeal'];
   const DEBUFF_IDS = ['stun', 'defDown', 'slow', 'blind', 'bleed', 'poison', 'critDown', 'fear', 'decay', 'doom'];   // doom 死亡詛咒（怨靈）   // fear 恐懼：傷害下降；decay 衰老詛咒：無法暴擊＋最大生命下降
   const MISSILE_VARIANTS = 4;
 
@@ -67,6 +67,7 @@
       });
       Object.keys(G.ANIMALS).forEach(k => this.tex('animal_' + k, 64, 64, ctx => G.ART.drawAnimal(ctx, k)));
       Object.keys(G.SUMMONS).filter(k => k !== 'golem').forEach(k => this.tex('summon_' + k, 64, 64, ctx => G.ART.drawSummon(ctx, k)));
+      ['cat', 'dog', 'turtle', 'eagle', 'moth'].forEach(k => this.tex('shelter_' + k, 64, 64, ctx => G.ART.drawShelter(ctx, k)));   // 浪浪收容所所長的召喚物
 
       // 背景
       this.sky = this.add.graphics();
@@ -100,6 +101,12 @@
       this.shipImg2 = this.add.image(G.WOLF_SHIP_X, 62, '__DEFAULT').setScale(0.25).setVisible(false).setDepth(-1);
       this.tweens.add({ targets: this.shipImg2, y: 70, duration: 2500, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
       if (this.shipTex) this.shipImg2.setTexture(this.shipTex);
+      // 小狗小貓無辜眼神：召喚物 2/4/6 隻 → 天上多 1/2/3 艘飛空艇
+      this.eyeShips = [[335, 34], [250, 42], [168, 30]].map(([x, y], i) => {
+        const img = this.add.image(x, y, this.shipTex || '__DEFAULT').setScale(0.17).setVisible(false).setDepth(-1);
+        this.tweens.add({ targets: img, y: y + 7, duration: 2000 + i * 300, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+        return img;
+      });
 
       this.buildParty();
 
@@ -146,6 +153,7 @@
       const old = this.shipImg.texture.key;
       this.shipImg.setTexture(key); this.shipTex = key;
       if (this.shipImg2) this.shipImg2.setTexture(key);
+      (this.eyeShips || []).forEach(img => img.setTexture(key));
       if (old.startsWith('ship_')) this.textures.remove(old);
     }
 
@@ -251,8 +259,9 @@
     buildParty() {
       this.units.forEach(u => u.img.destroy());
       this.units = [];
-      this.animal = null; this.minion = null; this.catBoss = null;
+      this.animal = null; this.minion = null; this.catBoss = null; this.pets = {};
       (this.wraiths || []).forEach(w => w.img.destroy()); this.wraiths = [];
+      [...(this.eagles || []), ...(this.moths || [])].forEach(w => w.img.destroy()); this.eagles = []; this.moths = [];
       const members = G.partyMembers().map(w => this.memberUnit(w));
       this.hero = members[0];
       // 近戰站前排、遠程站後排
@@ -290,7 +299,7 @@
 
     // 暫時的最大生命加成（野性狂暴 hpUp）：最大生命跟著 buff 變，增加的部分直接補血，到期時扣回（不會扣到死）
     syncHpBoost(u) {
-      const want = u.alive ? this.fxv(u, 'hpUp') : 0, cur = u.hpBoostV || 0;
+      const want = u.alive ? this.fxv(u, 'hpUp') + (this.party(u) ? this.gatherV() : 0) : 0, cur = u.hpBoostV || 0;   // 集合！動物朋友會！：最大生命
       if (want === cur || !u.st || !u.st.maxHp) return;
       const base = u.st.maxHp / (1 + cur), max = Math.round(base * (1 + want)), diff = max - u.st.maxHp;
       u.st.maxHp = max; u.hpBoostV = want;
@@ -375,7 +384,9 @@
 
     computeAura() {
       const a = G.partyAura(this.synBoost && this.synBoost.t > 0 ? this.synBoost.v : 0);
-      this.units.forEach(u => { u.othersSpd = u.key ? G.othersBonus(u.key, 'spdPctOthers') : 0; u.othersEvade = u.key ? G.othersBonus(u.key, 'evadeOthers') : 0; });   // 每次重算光環時快取，不要每幀算
+      this.units.forEach(u => { u.othersSpd = u.key ? G.othersBonus(u.key, 'spdPctOthers') : 0; u.othersEvade = u.key ? G.othersBonus(u.key, 'evadeOthers') : 0;
+        if (u.key) u.othersSpd += G.othersBonus(u.key, u.st.dmgType === 'animal' ? 'strideAnimal' : u.st.dmgType === 'dark' ? 'strideDark' : '');   // 狗蹭蹭：其他動物系／闇屬性隊友攻速
+      });   // 每次重算光環時快取，不要每幀算
       if (this.animal && this.animal.unit.alive) {
         const k = G.ANIMALS[this.animal.kind].aura;
         a[k] = (a[k] || 0) + this.animal.v;
@@ -394,9 +405,9 @@
       else u.fx[id] = { v, t, full: t };   // full = 完整持續時間（給詛咒油畫刷新用）
     }
     // 對敵人上 debuff（持續時間吃施放者的「畫廊」加成；流血/中毒換算成每秒傷害）
-    debuff(src, target, id, v, t) {
+    debuff(src, target, id, v, t, exact = false) {
       if (this.party(src) && !this.party(target) && target.alive) this.shadowTick();   // 暗影纏繞：每次施加減益都算 1 次
-      const dur = t * ((src.st.debuffDur || 1) + (this.party(src) ? this.aura.debuffDur || 0 : 0));   // 黑暗系團隊特效
+      const dur = exact ? t : t * ((src.st.debuffDur || 1) + (this.party(src) ? this.aura.debuffDur || 0 : 0));   // 黑暗系團隊特效   // exact：砲擊支援固定秒數
       const newStun = id === 'stun' && target.alive && !this.fxv(target, 'stun');
       const val = (id === 'bleed' || id === 'poison') ? this.atkOf(src) * G.DOT[id] * v : v;
       // 米菈：破防持續時間累加（數值取最高），上限 G.DEFDOWN_STACK_CAP 秒
@@ -489,7 +500,8 @@
     boneRank() { return Math.max(0, ...this.partyAlive().filter(p => p.kind !== 'summon').map(p => (p.special.boneStorm || {}).r || 0)); }
     legionRank() { return Math.max(0, ...this.partyAlive().filter(p => p.kind !== 'summon').map(p => (p.special.undeadLegion || {}).r || 0)); }
     pactRank() { return Math.max(0, ...this.partyAlive().filter(p => p.kind !== 'summon').map(p => (p.special.deathPact || {}).r || 0)); }
-    summonCount() { return (this.minionAlive() ? 1 : 0) + (this.catBoss?.unit.alive ? 1 : 0) + (this.wraiths || []).length; }
+    summonCount() { return (this.minionAlive() ? 1 : 0) + (this.catBoss?.unit.alive ? 1 : 0) + (this.wraiths || []).length
+      + (this.eagles || []).length + (this.moths || []).length + Object.values(this.pets || {}).filter(p => p && p.unit.alive).length + (this.animal && this.animal.unit.alive ? 1 : 0); }   // 第 185 輪：含所長的召喚物、德魯伊動物
     pactDebuffs() { return Math.max(0, ...this.enemiesAlive().map(e => DEBUFF_IDS.filter(id => this.fxv(e, id)).length)); }
     // 死亡契約的加成：k = G.DEATH_PACT 的欄位；need = 需要幾隻召喚物在場
     pactV(k, need = 0) {
@@ -550,10 +562,132 @@
       (this.wraiths || []).forEach(w => { w.img.x = w.owner.img.x; w.img.y = this.barY(w.owner) - 22 + Math.sin(this.time.now / 260) * 4; });
     }
 
+    // ── 浪浪收容所所長的召喚物 ─────────────────────────────────────────────
+    // 傷害加成：集合（全隊）× 無辜眼神（動物系）或領養（非動物系）× 浪浪一個家（召喚物，含老鷹、怨靈）
+    shelterDmgMult(src, opts = {}) {
+      let m = 1 + this.gatherV();
+      m *= 1 + (this.isAnimal(src) ? this.eyesDmg() : this.adoptV('otherDmg'));
+      if (this.isSummonSrc(src, opts)) m *= 1 + this.homeV('dmg');
+      return m;
+    }
+    // 老鷹：飛在所長頭上，羽毛飛鏢打全體；不會被打，所長倒下時替死
+    summonEagle(owner, e) {
+      const img = this.add.image(owner.img.x, owner.img.y - 70, 'shelter_eagle').setDepth(42).setScale(0.5).setAlpha(0);
+      this.tweens.add({ targets: img, alpha: 1, duration: 300 });
+      this.eagles.push({ owner, img, atk: e.atk, revive: e.revive, crit: e.crit, atkCd: 0.4 });
+      this.floatText(owner.img.x, this.barY(owner) - 40, G.t('summon.eagle'), '#ffd27a', 15, 900);
+    }
+    eagleTick(dt) {
+      (this.eagles || []).forEach(e => {
+        if (this.mode !== 'fight' || !e.owner.alive || this.fxv(e.owner, 'stun')) return;
+        e.atkCd -= dt;
+        if (e.atkCd > 0) return;
+        e.atkCd = 1 / Math.max(0.25, this.spdOf(e.owner) * 2 * (1 + this.homeV('spd')));   // 攻速 = 所長 ×2（浪浪一個家再加）
+        this.enemiesAlive().forEach((t, i) => {
+          const k = this.add.image(e.img.x, e.img.y + 4, 'ms_feather' + G.randInt(0, MISSILE_VARIANTS - 1)).setDepth(41).setScale(0.8);
+          k.rotation = Math.atan2(t.img.y - 34 - e.img.y, t.img.x - e.img.x);
+          this.tweens.add({ targets: k, x: t.img.x, y: t.img.y - 34, duration: 200, delay: i * 40, onComplete: () => {
+            k.destroy();
+            if (!this.valid(t) || !e.owner.alive) return;
+            this.hit(e.owner, t, e.atk, { eagle: true, noFlash: true });
+            this.checkWaveEnd();
+          } });
+        });
+      });
+    }
+    // 貓刺客／砲擊烏龜／狗拳師：場上各一隻
+    summonPet(owner, p) {
+      const P = G.SHELTER.pets[p.kind], sp = p.power * (owner.st.summonPower || 1), o = owner.st;
+      let st;
+      if (P.golemLike) {   // 狗拳師：數值跟石魔人一樣（含亡靈軍團生命、最後 ×33%），屬性改動物系
+        const S = G.SUMMONS.golem;
+        st = { maxHp: o.maxHp * S.stats.hp * sp, atk: o.atk * S.stats.atk * sp, def: o.def * S.stats.def * sp, spd: S.spd };
+        const lr = this.legionRank(); if (lr) st.maxHp *= 1 + G.UNDEAD_LEGION.hp(lr);
+        st.maxHp *= G.GOLEM_HP_FINAL;
+      } else if (P.spdX) {   // 貓刺客：攻擊、攻速 = 所長 ×0.5→1.2
+        st = { maxHp: o.maxHp * P.stats.hp, atk: o.atk * sp, def: o.def * P.stats.def, spd: o.spd * p.power };
+      } else st = { maxHp: o.maxHp * P.stats.hp * sp, atk: o.atk * P.stats.atk * sp, def: o.def * P.stats.def * sp, spd: P.spd };
+      Object.assign(st, { maxHp: Math.max(1, Math.round(st.maxHp)), crit: 5, critDmg: 1.5, ranged: false, range: P.range, dmgType: 'animal', missile: P.missile || null });
+      const unit = this.makeUnit({ side: 'party', kind: 'summon', pet: p.kind, st, x: P.x, texture: 'shelter_' + p.kind, originY: 0.94, scale: P.scale });
+      unit.img.setAlpha(0);
+      this.tweens.add({ targets: unit.img, alpha: 1, duration: 300 });
+      const sk = G.SHELTER_SKILLS[p.kind];
+      unit.skills = [{ def: sk, rank: p.r, cd: sk.cd0 }];
+      this.units.push(unit);
+      this.pets[p.kind] = { unit, owner };
+      this.floatText(P.x, GROUND - 80, G.t('summon.' + p.kind), '#ffd27a', 15, 900);
+      return unit;
+    }
+    // 巨大飛蛾：所長以外的隊友頭上各一隻
+    mothTargets(u) { return this.partyAlive().filter(p => p !== u && p.kind !== 'summon' && !(this.moths || []).some(m => m.host === p)); }
+    summonMoth(owner, host, m) {
+      const img = this.add.image(host.img.x, host.img.y - 70, 'shelter_moth').setDepth(43).setScale(0.45).setAlpha(0);
+      this.tweens.add({ targets: img, alpha: 0.95, duration: 300 });
+      this.moths.push({ owner, host, img, heal: m.heal, revive: m.revive });
+      this.floatText(host.img.x, this.barY(host) - 40, G.t('summon.moth'), '#ffe9a8', 14, 900);
+    }
+    mothRegen(u) { const m = (this.moths || []).find(x => x.host === u); return m ? m.heal : 0; }
+    mothDust(m) {
+      for (let i = 0; i < 3; i++) {
+        const d = this.add.circle(m.img.x + G.rand(-8, 8), m.img.y + 6, 1.6, 0xffe9a8, 0.9).setDepth(41);
+        this.tweens.add({ targets: d, y: m.host.img.y - 30, alpha: 0, duration: 600, delay: i * 90, onComplete: () => d.destroy() });
+      }
+    }
+    // 老鷹（所長）、飛蛾（隊友）替死：生命回到 25%→100%，替死的那隻離場
+    shelterSave(u) {
+      const e = (this.eagles || []).find(x => x.owner === u), m = !e && (this.moths || []).find(x => x.host === u);
+      const f = e || m;
+      if (!f) return false;
+      u.hp = Math.max(1, Math.round(u.st.maxHp * f.revive));
+      if (e) this.eagles = this.eagles.filter(x => x !== e); else this.moths = this.moths.filter(x => x !== m);
+      this.tweens.add({ targets: f.img, alpha: 0, scale: 1.4, duration: 400, onComplete: () => f.img.destroy() });
+      this.glow(u, e ? '#ffd27a' : '#ffe9a8');
+      this.floatText(u.img.x, this.barY(u) - 40, G.t(e ? 'battle.eagleSave' : 'battle.mothSave'), e ? '#ffd27a' : '#ffe9a8', 15, 1000);
+      return true;
+    }
+    dropShelterFollowers(u) {
+      const gone = [...(this.eagles || []).filter(x => x.owner === u), ...(this.moths || []).filter(x => x.host === u)];
+      if (!gone.length) return;
+      this.eagles = this.eagles.filter(x => !gone.includes(x)); this.moths = this.moths.filter(x => !gone.includes(x));
+      gone.forEach(f => this.tweens.add({ targets: f.img, alpha: 0, duration: 300, onComplete: () => f.img.destroy() }));
+    }
+    shelterFollow() {
+      const now = this.time.now;
+      (this.eagles || []).forEach(e => { e.img.x = e.owner.img.x - 4; e.img.y = this.barY(e.owner) - 22 + Math.sin(now / 200) * 4; });
+      (this.moths || []).forEach(m => { m.img.x = m.host.img.x + 10; m.img.y = this.barY(m.host) - 20 + Math.sin(now / 300 + 1) * 3; });
+    }
+    // 砲擊支援：敵方全體掛上隨機 n 種減益，每種固定 3 秒
+    shellSupport(u, targets, n) {
+      const pool = G.SHELTER.debuffs.slice();
+      for (let i = pool.length - 1; i > 0; i--) { const j = G.randInt(0, i); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+      const pick = pool.slice(0, n);
+      targets.forEach(t => pick.forEach(([id, v]) => { if (this.valid(t)) this.debuff(u, t, id, v, G.SHELTER.turtleDebuffT, true); }));
+      this.floatText(u.img.x + 30, this.barY(u) - 34, pick.map(([id]) => G.FX_ICON[id]).join(''), '#ffffff', 13, 1100);
+    }
+    syncEyeShips() { const n = this.eyesShipN(); (this.eyeShips || []).forEach((img, i) => img.setVisible(i < n)); }
+
+    // ── 浪浪收容所所長（第 185 輪）─────────────────────────────────────────
+    // 某個被動的持有者（出戰中存活的非召喚物），等級由高到低
+    shelterHolders(key) { return this.partyAlive().filter(p => p.kind !== 'summon' && p.special[key]).map(p => p.special[key]).sort((a, b) => b.v - a.v); }
+    // 多位所長裝同一個被動：×100% / 20% / 5% 相加；f(持有者) = 該持有者的數值
+    shelterStack(key, f) { return this.shelterHolders(key).slice(0, G.SHELTER.stack.length).reduce((a, h, i) => a + f(h) * G.SHELTER.stack[i], 0); }
+    shelterN() { return Math.min(G.SHELTER.maxCount, this.summonCount()); }
+    adoptV(k) { const n = this.shelterN(); if (!n) return 0; const T = G.SHELTER.adopt[k][n - 1]; return this.shelterStack('adopt', h => (k === 'critDmgX' ? T - 1 : T) * h.v); }   // critDmgX 回傳多出來的倍率
+    homeV(k) { return this.shelterStack('home', h => G.SHELTER.home[k](h.r)); }
+    gatherV() { return this.shelterStack('gather', h => G.SHELTER.gather[this.shelterN()] * h.v); }
+    eyesDmg() { return this.shelterHolders('eyes').reduce((a, h) => a + h.v, 0); }   // 無辜眼神的動物系傷害：多人完整相加
+    eyesShipN() { return this.shelterHolders('eyes').length ? G.SHELTER.eyesShips(this.shelterN()) : 0; }
+    scpV() { return Math.max(0, ...this.shelterHolders('scp').map(h => h.r)); }   // SCP 收容中心：取最高等級
+    isAnimal(u) { return this.party(u) && u.st.dmgType === 'animal'; }
+    isSummonSrc(u, opts = {}) { return !!(opts.wraith || opts.eagle || (u.kind === 'summon' && this.party(u))); }
+    cdrOf(u) { return Math.min(G.CONFIG.cdrCap, this.cdrRaw(u)); }
+    cdrRaw(u) { return (this.aura.cdr || 0) + (u.st.cdr || 0) + (u.st.shipCdr || 0) * G.shipTotalLv() + this.feverSum() / 100 + this.cdrBoostV() + this.shadowV('darkCdr') + (this.isAnimal(u) ? this.adoptV('cdr') : 0); }
+
     party(u) { return u.side === 'party'; }
     atkOf(u)  { return u.st.atk * (1 + this.fxv(u, 'atkUp') + (this.party(u) ? this.aura.atkPct || 0 : 0) + (u.kind === 'summon' && u.minion ? this.pactSummon('sAtk') : 0)); }   // 死亡契約：召喚物攻擊
-    spdOf(u)  { return Math.max(0.25, u.st.spd * (1 + this.fxv(u, 'spdUp') + (this.party(u) ? (this.aura.spdPct || 0) + (u.othersSpd || 0) + this.pactAll('aSpd') + this.pactTriple('tSpd') + this.shadowV('darkSpd') + (u.kind === 'summon' && u.minion ? this.pactPerDebuff('spd') : 0) : 0) - this.fxv(u, 'slow'))); }   // 死亡契約：全隊攻速、召喚物每個減益攻速   // othersSpd：野性之絆（德魯伊自己不吃）
-    critOf(u) { return Math.max(0, u.st.crit - this.fxv(u, 'critDown') + this.fxv(u, 'critUp') + (this.party(u) ? (this.aura.crit || 0) + (u.st.dmgType === 'physical' ? this.aura.physCrit || 0 : 0) + (this.arcaneOn() ? (this.aura.arcaneCrit || 0) * 100 : 0) + this.pactAll('aCrit') : 0)) * this.procMult(u); }   // physCrit：神槍手給物理系；奧術共振
+    spdOf(u)  { return Math.max(0.25, u.st.spd * (1 + this.fxv(u, 'spdUp') + (this.party(u) ? (this.aura.spdPct || 0) + (u.othersSpd || 0) + this.pactAll('aSpd') + this.pactTriple('tSpd') + this.shadowV('darkSpd') + (u.kind === 'summon' && u.minion ? this.pactPerDebuff('spd') : 0) + this.gatherV() + (u.kind === 'summon' ? this.homeV('spd') : 0) : 0) - this.fxv(u, 'slow'))); }   // 死亡契約：全隊攻速、召喚物每個減益攻速   // othersSpd：野性之絆（德魯伊自己不吃）
+    critOf(u) { return Math.max(0, u.st.crit - this.fxv(u, 'critDown') + this.fxv(u, 'critUp') + (this.party(u) ? (this.aura.crit || 0) + (u.st.dmgType === 'physical' ? this.aura.physCrit || 0 : 0) + (this.arcaneOn() ? (this.aura.arcaneCrit || 0) * 100 : 0) + this.pactAll('aCrit') + (this.isAnimal(u) ? this.adoptV('crit') : 0) + this.eagleCrit(u) : 0)) * this.procMult(u); }
+    eagleCrit(u) { const e = (this.eagles || []).find(x => x.owner === u); return e ? e.crit : 0; }   // 老鷹在場：所長暴擊率   // physCrit：神槍手給物理系；奧術共振
     arcaneOn() { return !!(this.arcane && this.arcane.t > 0); }   // physCrit：神槍手給物理系
     procMult(u) { return this.party(u) ? 1 + (this.aura.procRate || 0) : 1; }   // 觸發率（浪浪園區所長米菈的專屬 buff）
     // 閃避：石魔人上限 G.GOLEM_EVADE_CAP，其他人 G.CONFIG.evadeCap
@@ -567,6 +701,8 @@
         if (u.kind === 'summon' && u.minion) m += this.pactSummon('sDef');   // 死亡契約：召喚物防禦
         if (u.shield > 0 && this.aura.shieldDef) m += this.aura.shieldDef;   // 領航員：有護盾時防禦 +100%
         if (u.special.crisis && this.crisisOn()) m += u.special.crisis.v2;   // 學者危機意識
+        m += this.fxv(u, 'scpDef');   // SCP 收容中心：獲得護盾時防禦
+        const scp = this.scpV(); if (scp) m += G.SKILLS.shelter.find(x => x.id === 'sh_scp').descV.def(scp);   // SCP 收容中心：全隊防禦
       }
       let d = u.st.def * Math.max(0.1, m);
       if (this.party(u)) d *= this.moraleMult();
@@ -597,14 +733,14 @@
         hp: Math.max(0, Math.round(u.hp)), maxHp: u.st.maxHp,
         atk: this.atkOf(u), def: this.defOf(u), spd: this.spdOf(u),
         crit: Math.min(100, this.critOf(u)), critDmg: u.st.critDmg + (a.critDmg || 0) + (this.arcaneOn() ? a.arcaneCritDmg || 0 : 0) + this.pactAll('aCritDmg'),   // 死亡契約（召喚物 ≥1）
-        cdr: Math.min(G.CONFIG.cdrCap, (a.cdr || 0) + (u.st.cdr || 0) + (u.st.shipCdr || 0) * G.shipTotalLv() + this.feverSum() / 100 + this.cdrBoostV() + this.shadowV('darkCdr')),
+        cdr: this.cdrOf(u),
         // 還沒套上限的值（即時數值：超過上限標紅、顯示多出多少）；cap = 上限
-        raw: { crit: this.critOf(u), cdr: (a.cdr || 0) + (u.st.cdr || 0) + (u.st.shipCdr || 0) * G.shipTotalLv() + this.feverSum() / 100 + this.cdrBoostV() + this.shadowV('darkCdr'), evade: this.evadeRaw(u) },
+        raw: { crit: this.critOf(u), cdr: this.cdrRaw(u), evade: this.evadeRaw(u) },
         cap: { crit: u.st.iai ? Infinity : 100, cdr: G.CONFIG.cdrCap, evade: this.evadeCapOf(u) },   // 美式居合：超過 100% 的暴擊率會轉成暴擊傷害，不算浪費
-        regen: (u.st.regen || 0) + (a.regen || 0) + this.fxv(u, 'regen') + this.fxv(u, 'breeze') + this.shadowV('darkRegen') + (this.isDark(u) && this.grudgeV() ? G.GRUDGE.regen : 0) + this.feverSum() / 10000,   // 暗影纏繞、咒怨之力、血之狂熱
+        regen: (u.st.regen || 0) + (a.regen || 0) + this.fxv(u, 'regen') + this.fxv(u, 'mothHeal') + this.mothRegen(u) + this.fxv(u, 'breeze') + this.shadowV('darkRegen') + (this.isDark(u) && this.grudgeV() ? G.GRUDGE.regen : 0) + this.feverSum() / 10000,   // 暗影纏繞、咒怨之力、血之狂熱
         lifesteal: u.st.lifesteal || 0,
         evade: this.evadeOf(u),
-        dmg: (1 + (a.dmgPct || 0)) * (1 - (curse.dmg || 0)) * (this.isDark(u) ? 1 + this.grudgeV() : 1) - 1,   // 咒怨之力：黑暗系傷害
+        dmg: (1 + (a.dmgPct || 0)) * (1 - (curse.dmg || 0)) * (this.isDark(u) ? 1 + this.grudgeV() : 1) * this.shelterDmgMult(u) - 1,   // 咒怨之力：黑暗系傷害
         skillDmg: this.skillMult(u) - 1,
         dmgReduce: 1 - this.takenMult(u),
         debuffDur: (u.st.debuffDur || 1) + (a.debuffDur || 0) - 1,
@@ -663,6 +799,10 @@
     targetFor(u) {
       if (u.side === 'party') { const es = this.enemiesAlive(); return u.kind === 'summon' ? G.pick(es) : es[0]; }   // 死靈的召喚物：隨機一隻
       const alive = this.partyAlive();
+      if (this.shelterHolders('home').length) {   // 幫助浪浪一個家：敵人依序打狗 > 貓 > 烏龜
+        const pet = ['dog', 'cat', 'turtle'].map(k => this.pets[k]).find(p => p && p.unit.alive);
+        if (pet) return pet.unit;
+      }
       const forced = alive.find(p => p.taunt.t > 0 && p.minion === 'golem') || alive.find(p => p.taunt.t > 0) || (this.animal && this.animal.unit.alive ? this.animal.unit : null);
       if (forced) return forced;
       const w = alive.map(p => (p.st.ranged && p.kind !== 'summon' ? 1 : 3));   // 召喚物站最前面，跟前排一樣常被打
@@ -728,6 +868,7 @@
       if (src.st.insider) dmg *= (1 + G.INSIDER.dmg(src.st.insider)) * (1 + G.INSIDER.per(src.st.insider) * DEBUFF_IDS.filter(id => this.fxv(target, id)).length);   // 內線交易：傷害＋敵人每個減益加傷
       if (this.isDark(src)) { const gv = this.grudgeV(); if (gv) dmg *= 1 + gv; }   // 咒怨之力：闇屬性全隊（含召喚物、怨靈）傷害
       if (src.kind === 'summon' && src.minion) dmg *= 1 + this.pactPerDebuff('dmg');   // 死亡契約：召喚物每個減益加傷
+      if (this.party(src)) dmg *= this.shelterDmgMult(src, opts);   // 浪浪收容所所長的傷害加成
       const stunnedNow = this.fxv(target, 'stun') > 0;
       const sb = stunnedNow ? Object.assign({}, opts.stunBonus) : null;   // 打到暈眩敵人的額外效果
       if (stunnedNow && this.fxv(src, 'stunHunter')) { sb.forceCrit = true; sb.breakStun = true; sb.dmgPct = (sb.dmgPct || 0) + this.fxv(src, 'stunHunter'); }   // 大爆射一波！之後 6 秒
@@ -745,9 +886,12 @@
         src.st.iai || (sb && sb.forceCrit) || legionDecay || src.st.insider ? true : Math.random() * 100 < critChance;   // 衰老詛咒：無法暴擊   // 美式居合：必定暴擊
       const iaiOver = src.st.iai ? Math.max(0, critChance - 100) / 100 : 0;   // 超過 100% 的暴擊率 1:1 轉成暴擊傷害
       if (crit) dmg *= src.st.critDmg + grudgeCritDmg + iaiOver + (sb && sb.critDmg || 0) + (this.party(src) && this.arcaneOn() ? this.aura.arcaneCritDmg || 0 : 0) + (bleeding ? src.st.bleedCritDmg || 0 : 0) + (this.party(src) ? (this.aura.critDmg || 0) + this.pactAll('aCritDmg') : 0) + (opts.critDmgBonus || 0) + (src.kind === 'summon' && src.minion ? this.pactSummon('sCritDmg') : 0)
-        + (this.party(src) && this.aura.stunCritDmg && this.fxv(target, 'stun') ? this.aura.stunCritDmg : 0);   // 筆觸節奏：對暈眩敵人暴擊傷害   // 團隊特效：暴擊傷害；狗群圍攻：技能自帶暴擊傷害
+        + (this.party(src) && this.aura.stunCritDmg && this.fxv(target, 'stun') ? this.aura.stunCritDmg : 0)
+        + (this.party(src) ? this.gatherV() + (this.isSummonSrc(src, opts) ? this.homeV('critDmg') : 0) : 0);   // 集合！動物朋友會！、幫助浪浪一個家
+      if (crit && this.isAnimal(src)) dmg *= 1 + this.adoptV('critDmgX');   // 領養代替購買：動物系暴擊傷害最終倍率   // 筆觸節奏：對暈眩敵人暴擊傷害   // 團隊特效：暴擊傷害；狗群圍攻：技能自帶暴擊傷害
       if (crit && !opts.skill && !opts.counter && this.party(src) && this.aura.critHeal && src.alive && src.st.maxHp) this.heal(src, Math.max(1, Math.round(src.st.maxHp * this.aura.critHeal)), false);   // 獸群之心：普攻暴擊回血
-      dmg *= 50 / (50 + this.defOf(target));
+      const pierce = this.party(src) && Math.random() < this.homeV('pierce');   // 幫助浪浪一個家：機率無視防禦
+      if (!pierce) dmg *= 50 / (50 + this.defOf(target));
       dmg *= this.takenMult(target);
       dmg = Math.max(1, Math.round(dmg * G.rand(0.92, 1.08)));
       if (opts.skill && this.party(src) && this.aura.stunSkillX && this.fxv(target, 'stun')) dmg *= 1 + this.aura.stunSkillX;   // 筆觸節奏：技能打暈眩敵人最終傷害 ×5
@@ -881,6 +1025,7 @@
           return;
         }
       }
+      if (u.hp <= 0 && this.party(u) && this.shelterSave(u)) return;   // 老鷹、飛蛾替死
       if (u.hp <= 0) this.kill(u);
     }
 
@@ -1008,6 +1153,9 @@
       if (e.selfHeal) return u.hp / u.st.maxHp < 0.75;
       if (e.summon) return !(this.animal && this.animal.unit.alive);
       if (e.wraith) return !(this.wraiths || []).some(w => w.owner === u);   // 怨靈：每位死靈頭上一隻
+      if (e.eagle) return !(this.eagles || []).some(w => w.owner === u);     // 老鷹：每位所長頭上一隻
+      if (e.shelterPet) return !(this.pets[e.shelterPet.kind] && this.pets[e.shelterPet.kind].unit.alive);   // 貓刺客／烏龜／狗拳師：場上各一隻
+      if (e.moth) return this.mothTargets(u).length > 0;
       if (e.summonMinion) {
         if (this.minionAlive()) return false;                  // 場上最多一隻
         // 沒有召喚物時優先召石魔人：自己的石魔人技能再 G.GOLEM_WAIT 秒內會好，骷髏先等它
@@ -1022,7 +1170,12 @@
     }
 
     // 技能基礎冷卻：破牆而出時塔盾衝鋒改 G.BREAKOUT_BASH_CD 秒
-    baseCd(u, s) { return s.def.id === 'wb_bash' && u.st.bashDmg ? G.BREAKOUT_BASH_CD : s.def.cd; }
+    baseCd(u, s) {
+      if (s.def.id === 'wb_bash' && u.st.bashDmg) return G.BREAKOUT_BASH_CD;
+      if (s.def.cdOf) return s.def.cdOf(s.rank);   // 召喚物技能：冷卻跟著召喚技能等級
+      if (s.def.id === 'sh_moth' && this.scpV() && this.partyAlive().filter(p => p.kind !== 'summon' && G.charOf(p.key)?.cls === 'shelter').length === 1) return s.def.cd * (1 - G.SHELTER.mothCdCut);   // SCP：隊上只有一位所長，飛蛾冷卻 -50%
+      return s.def.cd;
+    }
     castSkill(u, s) {
       const d = s.def, v = d.v(s.rank), e = d.fx(v, s.rank);
       if (d.id === 'wb_bash' && u.st.bashDmg) { e.mult *= 1 + u.st.bashDmg; e.target = 'all'; }   // 破牆而出：塔盾衝鋒變全體、傷害 +300%
@@ -1058,7 +1211,7 @@
       let stunHealed = false;
       const mult = e.mult;
       const castState = {};   // 同一次施放共用（毒爪暴擊回血只回一次）   // 狗群圍攻：咬到暈眩敵人回血，每次施放只回一次
-      for (let h = 0; h < hits; h++) {
+      for (let h = 0; h < (mult ? hits : 0); h++) {   // 沒有傷害倍率的技能（貓壓壓、砲擊支援）不走傷害
         const doHit = () => targets.forEach(t => {
           if (!this.valid(t)) return;
           if (e.stunHeal && !stunHealed && u.alive && this.fxv(t, 'stun')) { stunHealed = true; this.heal(u, Math.round(u.st.maxHp * e.stunHeal)); this.glow(u, '#7dff9a'); }
@@ -1139,6 +1292,13 @@
       if (e.summon) this.summonAnimal(u, e.summon, e.aura);
       if (e.summonMinion) this.summonMinion(u, e.summonMinion.kind, e.summonMinion.power);
       if (e.wraith) this.summonWraith(u, e.wraith);
+      if (e.eagle) this.summonEagle(u, e.eagle);
+      if (e.shelterPet) this.summonPet(u, e.shelterPet);
+      if (e.moth) this.mothTargets(u).forEach(h => this.summonMoth(u, h, e.moth));
+      if (e.maxHpCut) targets.forEach(t => { if (this.valid(t)) { this.damage(t, Math.max(1, Math.round(t.st.maxHp * e.maxHpCut)), '#ffb36b', true, false); this.scratch(t.img.x, t.img.y - 30); } });   // 貓壓壓：扣最大生命
+      if (e.randDebuffs) this.shellSupport(u, targets, e.randDebuffs);
+      if (e.taunt) { const m = (this.moths || []).find(x => x.host === u), sc = this.scpV(); if (m && sc) { this.addFx(u, 'mothHeal', G.SKILLS.shelter.find(x => x.id === 'sh_scp').v(sc), G.SHELTER.scpMothT); this.glow(u, '#ffe9a8'); } }   // SCP：飛蛾底下的隊友挑釁 → 每秒回血
+      if (e.maxHpCut || e.randDebuffs) this.checkWaveEnd();
       if (e.cannonShots && G.cannonMult() > 0) for (let i = 0; i < e.cannonShots.n; i++) this.time.delayedCall(i * 220, () => this.fireCannon(e.cannonShots.bonus));   // 集中砲火
       if (e.tome) this.tomeBuff = { cannon: e.tome.cannon, purge: e.tome.purge, t: e.tome.t };   // 百科全書
       if (e.overdrive) { this.overdrive = { t: e.overdrive }; this.cannonT = Math.min(this.cannonT, G.cannonInterval(this.aura) / 2); }   // 引擎超載：船砲間隔減半
@@ -1285,6 +1445,7 @@
         this.tweens.add({ targets: u.img, alpha: 0, duration: 300, onComplete: () => u.img.destroy() });
         this.units = this.units.filter(x => x !== u);
         if (this.animal && this.animal.unit === u) { this.animal = null; this.computeAura(); }
+        if (u.pet && this.pets[u.pet]?.unit === u) this.pets[u.pet] = null;
         const slot = u.catBoss ? 'catBoss' : 'minion';
         if (this[slot]?.unit === u) {   // 召喚物倒下
           const o = this[slot].owner;
@@ -1308,6 +1469,7 @@
           this.floatText(u.img.x, u.img.y - 60, G.t('battle.petRevive'), '#ff9ee8', 15, 1200);
           return;
         }
+        this.dropShelterFollowers(u);
         // 主角或夥伴倒下：變灰，波次結束時復活。全隊（不算召喚動物）都倒下才算戰敗
         if (u.rig) { if (u.flashEv) { u.flashEv.remove(); u.flashEv = null; } u.img.setAlpha(0.7).setTint(0x8a8a8a); }   // 骨架動畫：倒下姿勢看得清楚一點
         else u.img.setAlpha(0.3).setTint(0x777777);
@@ -1501,6 +1663,7 @@
         this.reviveFree();
       }
       this.wraithFollow();
+      this.shelterFollow();
       this.drawBars();
     }
 
@@ -1511,7 +1674,8 @@
         u.regenAcc = (u.regenAcc || 0) + dt;
         if (u.regenAcc < 1) return;
         u.regenAcc -= 1;
-        const r = (u.kind === 'summon' && u.minion ? this.pactPerDebuff('regen') : 0) + (u.st.regen || 0) + (this.aura.regen || 0) + (this.party(u) ? this.shadowV('darkRegen') : 0) + (this.isDark(u) && this.grudgeV() ? G.GRUDGE.regen : 0) + this.fxv(u, 'regen') + this.fxv(u, 'breeze') + this.fxv(u, 'qe') + (this.party(u) && u.kind !== 'summon' ? this.feverSum() / 10000 : 0);   // 血之狂熱回血
+        const r = (u.kind === 'summon' && u.minion ? this.pactPerDebuff('regen') : 0) + (u.st.regen || 0) + (this.aura.regen || 0) + (this.party(u) ? this.shadowV('darkRegen') : 0) + (this.isDark(u) && this.grudgeV() ? G.GRUDGE.regen : 0) + this.fxv(u, 'regen') + this.fxv(u, 'breeze') + this.fxv(u, 'qe') + this.fxv(u, 'mothHeal') + this.mothRegen(u) + (this.party(u) && u.kind !== 'summon' ? this.feverSum() / 10000 : 0);   // 血之狂熱回血   // 飛蛾灑粉
+        if (r > 0 && this.mothRegen(u)) { const m = this.moths.find(x => x.host === u); if (m) this.mothDust(m); }
         if (r > 0 && u.hp < u.st.maxHp) this.heal(u, Math.max(1, Math.round(u.st.maxHp * r)), false);
       });
     }
@@ -1551,7 +1715,7 @@
         for (const s of u.skills) {
           s.cd -= dt;
           if (s.cd <= 0 && this.enemiesAlive().length) {
-            if (this.castSkill(u, s)) { s.cd = this.baseCd(u, s) * (1 - Math.min(G.CONFIG.cdrCap, (this.aura.cdr || 0) + (u.st.cdr || 0) + (u.st.shipCdr || 0) * G.shipTotalLv() + this.feverSum() / 100 + this.cdrBoostV() + this.shadowV('darkCdr'))); if (this.rushOn()) s.cd = Math.min(s.cd, 1); break; }   // 血性加速：冷卻最多 1 秒
+            if (this.castSkill(u, s)) { s.cd = this.baseCd(u, s) * (1 - this.cdrOf(u)); if (this.rushOn()) s.cd = Math.min(s.cd, 1); break; }   // 血性加速：冷卻最多 1 秒
             s.cd = 0.5;   // 條件不符（沒人受傷等），晚點再試
           }
         }
@@ -1561,7 +1725,15 @@
       });
       this.regenTick(dt);
       this.wraithTick(dt);
+      this.eagleTick(dt);
       this.insiderTick(dt);
+      // SCP 收容中心：隊友獲得護盾 → 防禦 +10%→50%，15 秒
+      const scp = this.scpV();
+      this.units.forEach(u => {
+        if (scp && u.alive && u.shield > 0 && !(u.prevShield > 0)) this.addFx(u, 'scpDef', G.SKILLS.shelter.find(x => x.id === 'sh_scp').descV.shDef(scp), G.SHELTER.scpShieldT);
+        u.prevShield = u.shield;
+      });
+      this.syncEyeShips();
 
       // 船砲支援
       if (this.mode === 'fight' && G.cannonMult() > 0 && this.enemiesAlive().length) {
@@ -1569,7 +1741,7 @@
         if (this.cannonT <= 0) {
           const sk = this.sketch && this.sketch.t > 0 ? this.sketch : null;
           const od = this.overdrive && this.overdrive.t > 0;
-          this.cannonT = G.cannonInterval(this.aura) / (sk || od ? 2 : 1);   // 速寫、引擎超載：減半   // 團隊特效可縮短；速寫期間減半
+          this.cannonT = this.eyesShipN() ? G.SHELTER.eyesCannonCd : G.cannonInterval(this.aura) / (sk || od ? 2 : 1);   // 速寫、引擎超載：減半   // 團隊特效可縮短；速寫期間減半   // 無辜眼神：強制每 1 秒
           this.fireCannon(0);
         }
       }
@@ -1578,12 +1750,20 @@
 
     // 發射一發船砲；bonus = 這一發的額外傷害（舷砲齊射）
     fireCannon(bonus) {
+      const extra = this.eyesShipN();
+      if (!extra) return this.cannonBall(bonus, this.shipImg);
+      // 小狗小貓無辜眼神：原本的船＋多出來的船，每艘一次 3 發
+      [this.shipImg, ...this.eyeShips.slice(0, extra)].forEach((from, si) => {
+        for (let k = 0; k < G.SHELTER.eyesShots; k++) this.time.delayedCall((si * G.SHELTER.eyesShots + k) * 70, () => this.cannonBall(bonus, from));
+      });
+    }
+    cannonBall(bonus, from) {
       const t = this.enemiesAlive()[0];
       if (!t || !this.hero || !this.shipImg) return;
       const sk = this.sketch && this.sketch.t > 0 ? this.sketch : null;
       const src = { kind: 'cannon', side: 'cannon', st: { atk: this.hero.st.atk, crit: this.aura.cannonCrit || 0, critDmg: this.aura.cannonCritDmg || 2.5 }, fx: {}, special: {}, alive: false };   // 王牌砲手：船砲可暴擊
-      const ball = this.add.circle(this.shipImg.x - 20, this.shipImg.y + 30, bonus ? 7 : 5, bonus ? 0x7a2f2f : 0x222222).setDepth(40);
-      if (this.aura.wolfSkill && this.shipImg2) {   // 華爾街之狼：第二艘也開砲（動畫；傷害已 ×2）
+      const ball = this.add.circle(from.x - 20, from.y + 30, bonus ? 7 : 5, bonus ? 0x7a2f2f : 0x222222).setDepth(40);
+      if (this.aura.wolfSkill && this.shipImg2 && from === this.shipImg) {   // 華爾街之狼：第二艘也開砲（動畫；傷害已 ×2）
         const b2 = this.add.circle(this.shipImg2.x - 20, this.shipImg2.y + 30, bonus ? 7 : 5, bonus ? 0x7a2f2f : 0x222222).setDepth(40);
         this.tweens.add({ targets: b2, x: t.img.x, y: t.img.y - 34, duration: 440, ease: 'Quad.in', onComplete: () => b2.destroy() });
       }
@@ -1666,6 +1846,7 @@
       if (this.sketch && this.sketch.t > 0) out.push({ id: 'sketch', icon: G.FX_ICON.sketch, val: `${Math.ceil(this.sketch.t)}s`, p: { v: pct(this.sketch.chance), s: Math.ceil(this.sketch.t) } });
       // 貓哈氣爆甲的全隊效果
       if (this.aura.vsStun || this.aura.hissPartyEvade) out.push({ id: 'hiss', icon: G.FX_ICON.hiss, val: `+${pct(this.aura.vsStun || 0)}%`, p: { v: pct(this.aura.vsStun || 0), ev: pct(this.aura.hissPartyEvade || 0) } });
+      if (['adopt', 'home', 'eyes', 'gather', 'scp'].some(k => this.shelterHolders(k).length)) out.push({ id: 'shelter', icon: G.FX_ICON.shelter, val: `${this.shelterN()}/${G.SHELTER.maxCount}`, p: { n: this.shelterN(), max: G.SHELTER.maxCount, ships: this.eyesShipN() } });
       const sh = party.reduce((a, u) => a + (u.shield || 0), 0);
       if (sh > 0) {   // 護盾剩餘秒數：多人時間不同就顯示範圍（最快～最久）
         const ts = party.filter(u => u.shield > 0 && u.shieldT > 0).map(u => Math.ceil(u.shieldT));

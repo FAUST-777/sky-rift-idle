@@ -463,6 +463,12 @@
           strokes(ctx, '#d8dde6', 1.5, [[[x, 4.5], [x * 1.3 - 0.8, 10], [x * 1.5 - 2.4, 14]]]);
           ctx.fillStyle = '#ff5fae'; ctx.beginPath(); ctx.arc(x * 1.5 - 2.4, 14, 1.3, 0, Math.PI * 2); ctx.fill();
         });
+      } else if (t === 'hammer') {           // 浪浪收容所所長：大錘子（錘頭 = 稀有度，正面印肉球）
+        limb(ctx, [0, -5], [0, 27], 2.8, wood);
+        cel(ctx, () => G.ART.rr(ctx, -9, 24, 18, 11, 2.5), shade(wc, 30), shade(wc, -30), 0.6, -0.6);
+        ctx.fillStyle = shade(wc, -35); ctx.fillRect(-9, 28.5, 18, 2);
+        ctx.fillStyle = '#ff9ec7'; ctx.beginPath(); ctx.arc(0, 29.5, 2.2, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(-2.6, 26.6, 0.9, 0, Math.PI * 2); ctx.arc(0, 25.8, 0.9, 0, Math.PI * 2); ctx.arc(2.6, 26.6, 0.9, 0, Math.PI * 2); ctx.fill();
       } else if (t === 'leash') {            // 遛狗者：牽繩（狗另外畫）
         ctx.fillStyle = '#c0392b'; ctx.beginPath(); ctx.arc(0, 0, 1.2, 0, Math.PI * 2); ctx.fill();
       } else {                               // 冒險者：草叉

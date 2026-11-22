@@ -91,8 +91,9 @@ G.CLASSES = {
   captain:     { core: 'atk',  range: 'one', dmgType: 'arcane',   color: '#2f4a7a', cape: '#1f2f4f', ranged: true,  mult: { hp: 1.0,  atk: 1.2,  def: 1.0 },  missile: 'flare', weapon: 'spyglass' },
   hedgefund:   { core: 'def',  range: 'all', dmgType: 'dark',     color: '#4a6fa5', cape: null,      ranged: true,  mult: { hp: 1.3,  atk: 0.95, def: 1.5 },  missile: 'coin', weapon: 'briefcase' },   // 對沖基金經理人
   manicurist:  { core: 'def',  range: 'all', dmgType: 'arcane',   color: '#d9649e', cape: '#7a2f5c', ranged: false, mult: { hp: 1.3,  atk: 0.85, def: 1.45 }, missile: 'nail', weapon: 'claw' },
+  shelter:     { core: 'buff', range: 'one', dmgType: 'animal',   color: '#c9853f', cape: '#5a7a3a', ranged: false, mult: { hp: 1.15, atk: 1.05, def: 1.1 },  weapon: 'hammer' },   // 浪浪收容所所長
 };
-G.CLASS_ORDER = ['bloodknight', 'catknight', 'scholar', 'darkpainter', 'pirate', 'wallbringer', 'druid', 'dogwalker', 'gymgoer', 'manicurist', 'necromancer', 'captain', 'hedgefund'];
+G.CLASS_ORDER = ['bloodknight', 'catknight', 'scholar', 'darkpainter', 'pirate', 'wallbringer', 'druid', 'dogwalker', 'gymgoer', 'manicurist', 'necromancer', 'captain', 'hedgefund', 'shelter'];
 G.CORE_ICON  = { atk: '⚔️', buff: '✨', def: '🛡️' };
 G.DMG_TYPES  = { physical: '#ffffff', animal: '#ffd27a', arcane: '#8fd3ff', dark: '#c99bff' };   // 傷害數字顏色
 G.BASIC_MULT = { one: 1.0, all: 0.55 };   // 普攻倍率：全體每下較弱
@@ -154,6 +155,8 @@ const RALLY = { syn: lin(0.1, 0.025), animal: lin(0.07, 0.02) };   // 喵喵鼓�
 const WOLF = { slow: lin(0.25, 0.025), spd: lin(0.1, 0.025) };   // 狼之靈：自己攻速 -25%→-35%、全隊攻速 +10%→20%
 const FERAL = { hp: lin(0.1, 0.0375), spd: lin(0.55, 0.0825), phys: lin(0.55, 0.1125), slow: lin(0.55, 0.0625) };   // 野性狂暴：隊友攻速、物理系隊友攻速、自己減攻速
 const SHIP_SKILL_DESC = { sdmg: () => G.shipSkillBonus().dmg, scrit: () => G.shipSkillBonus().crit / 100, scd: () => G.shipSkillBonus().critDmg };   // 船長大招說明用（目前加成）
+const SHELTER_SCALE = lin(0.6, 0.1);      // 浪浪收容所所長：被動表格是 5 級的值，1 級 60%
+const SHELTER_REVIVE = lin(0.25, 0.1875); // 老鷹、飛蛾替死後的生命 25%→100%
 const WALK = { heal: lin(0.1, 0.0125), evade: lin(0.1, 0.0125), next: lin(0.1, 0.025) };   // 遛狗者散步時間的附加數值
 const A = (id, tier, cd, v, fx, extra) => Object.assign({ id, type: 'active', tier, max: 5, cd, v, fx }, extra);
 const P = (id, tier, v, p, key, extra) => Object.assign({ id, type: 'passive', tier, max: 5, v, p, key }, extra);
@@ -330,7 +333,7 @@ G.SKILLS = {
     P('dw_leash',   0, lin(0.05, 0.03), 'party', 'cdr', { partyAlso: { animalSkillX: 1 }, rawKeys: ['animalSkillX'] }),
     P('dw_trainer', 0, lin(0.04, 0.03), 'party', 'skillDmg', { partyAlso: { evadeOthers: lin(0.05, 0.0125) } }),   // 另外其他隊友閃避 +5%→10%（遛狗者自己不吃）
     P('dw_loyal',   1, lin(0.06, 0.04), 'self', 'atkPct', { key2: 'lifesteal', v2: lin(0.2, 0.025) }),   // 另外吸血 20%→30%
-    P('dw_stride',  1, lin(0.04, 0.04), 'party', 'spdPct', { also: { evade: r => -lin(0.05, 0.0075)(r), defPct: lin(0.1, 0.0175) }, partyAlso: { evadeOthers: lin(0.03, 0.01) } }),   // 狗蹭蹭：全隊攻速 +4%→20%；自己閃避 -5%→-8%、防禦 +10%→17%；其他隊友閃避 +3%→7%
+    P('dw_stride',  1, lin(0.04, 0.04), 'party', 'spdPct', { also: { evade: r => -lin(0.05, 0.0075)(r), defPct: lin(0.1, 0.0175) }, partyAlso: { evadeOthers: lin(0.03, 0.01), strideAnimal: lin(0.2, 0.2), strideDark: lin(0.15, 0.18) } }),   // 狗蹭蹭：全隊攻速 +4%→20%；自己閃避 -5%→-8%、防禦 +10%→17%；其他隊友閃避 +3%→7%；其他動物系隊友攻速 +20%→100%、闇屬性隊友 +15%→87%（第 185 輪）
     // 狗狗狂吼：觸發時同時上緩速＋致盲（降命中）＋破防；v2 = 致盲與破防數值 10%→17%
     P('dw_bark',    2, lin(0.15, 0.08), 'proc', 'slow', { fx: 'slow', chance: 'v', val: 0.2, t: 3, v2: lin(0.1, 0.0175), more: ['blind', 'defDown'] }),
   ],
@@ -451,6 +454,29 @@ G.SKILLS = {
     // 耐力：受到傷害 -4%→16%；普攻 5%→25% 機率「肌肉衝擊」：全體小兵（層主除外）額外受到等同自己目前生命的傷害
     P('gy_endurance', 2, lin(0.04, 0.03), 'self', 'dmgReduce', { also: { hpSlam: lin(0.05, 0.05), bossSlam: lin(0.01, 0.01) } }),   // bossSlam：普攻 1%→5% 機率對層主造成等同最大生命的傷害
   ],
+
+  // 浪浪收容所所長（動物系／單體／近戰，第 185 輪）：召喚老鷹、貓刺客、砲擊烏龜、狗拳師、巨大飛蛾，場上召喚物越多全隊越強
+  //   被動的表格數值見 G.SHELTER（都是 5 級的值；v = 目前等級是最大值的幾 %）
+  shelter: [
+    // 召喚老鷹：飛在自己頭上，羽毛飛鏢打全體（所長攻擊 50%→75%，暴擊同所長、攻速為所長 ×2）；所長倒下時老鷹替死、復活 25%→100%；老鷹在時所長暴擊 +10→50
+    A('sh_eagle',  0, 20, lin(0.5, 0.0625), (v, r) => ({ target: 'none', eagle: { atk: v, revive: SHELTER_REVIVE(r), crit: lin(10, 10)(r) } }),
+      { descV: { revive: SHELTER_REVIVE, crit: lin(10, 10) }, rawKeys: ['crit'] }),
+    // 召喚貓刺客：站在狗拳師後、隊伍前，飛刀打全體；攻擊與攻速為所長 ×0.5→1.2；技能「貓壓壓」
+    A('sh_cat',    0, 18, lin(0.5, 0.175), (v, r) => ({ target: 'none', shelterPet: { kind: 'cat', power: v, r } }),
+      { descV: { press: r => G.SHELTER.catPress(r), pcd: r => G.SHELTER.catPressCd(r) }, rawKeys: ['pcd'] }),
+    A('sh_turtle', 1, 20, r => G.SHELTER.turtleN(r), (v, r) => ({ target: 'none', shelterPet: { kind: 'turtle', power: 1, r } }),
+      { raw: true, descV: { tcd: r => G.SHELTER.turtleCd(r), dt: () => G.SHELTER.turtleDebuffT }, rawKeys: ['tcd', 'dt'] }),
+    A('sh_dog',    1, 16, lin(1, 0.15), (v, r) => ({ target: 'none', shelterPet: { kind: 'dog', power: v, r } }),
+      { descV: { punch: r => G.SHELTER.dogPunch(r) - 1, pcd: () => G.SHELTER_SKILLS.dog.cd }, rawKeys: ['pcd'] }),
+    // 召喚巨大飛蛾：每位隊友（不含自己）頭上一隻，每秒回該隊友最大生命 1%→5%，隊友倒下時替死、復活 25%→100%
+    A('sh_moth',   2, 30, lin(0.01, 0.01), (v, r) => ({ target: 'none', moth: { heal: v, revive: SHELTER_REVIVE(r) } }),
+      { descV: { revive: SHELTER_REVIVE } }),
+    P('sh_adopt',  0, SHELTER_SCALE, 'special', 'adopt'),
+    P('sh_home',   0, SHELTER_SCALE, 'special', 'home', { descV: { spd: r => G.SHELTER.home.spd(r), dmg: r => G.SHELTER.home.dmg(r), cd: r => G.SHELTER.home.critDmg(r), pierce: r => G.SHELTER.home.pierce(r) } }),
+    P('sh_eyes',   1, lin(0.11, 0.25), 'special', 'eyes', { descV: { cd: () => G.SHELTER.eyesCannonCd, n: () => G.SHELTER.eyesShots }, rawKeys: ['cd', 'n'] }),
+    P('sh_gather', 1, lin(0.2, 0.2), 'special', 'gather'),
+    P('sh_scp',    2, lin(0.05, 0.05), 'special', 'scp', { descV: { shDef: lin(0.1, 0.1), def: lin(0.03, 0.03), t: () => G.SHELTER.scpShieldT, mt: () => G.SHELTER.scpMothT }, rawKeys: ['t', 'mt'] }),
+  ],
 };
 
 // 動物造型與舊召喚資料（德魯伊已改成全隊 buff，暫時沒有技能召喚）：aura = 在場時給全隊的加成種類；stats = 以施放者屬性為基準的倍率
@@ -531,10 +557,46 @@ G.SUMMONS = {
   golem:    { icon: '🗿', stats: { hp: 3.0, atk: 0.25, def: 2.0 }, spd: 0.7 },                     // 石魔人：肉盾
   skeleton: { icon: '💀', stats: { hp: 0.35, atk: 1.6, def: 0.3 }, spd: 1.1, missile: 'arrow' },   // 骷髏弓箭手：高傷害、很脆
 };
+
+// ── 浪浪收容所所長（第 185 輪）──────────────────────────────────────────────
+// 召喚物數 = 場上所有召喚物（任何來源：石魔人、骷髏、貓老大、怨靈、老鷹、貓刺客、烏龜、狗拳師、飛蛾、德魯伊動物），最多算 6 隻
+// stack：同一個被動多位所長都裝時，由高到低 ×100% / 20% / 5% 相加
+G.SHELTER = {
+  maxCount: 6,
+  stack: [1, 0.2, 0.05],
+  // 領養代替購買：召喚物 1～6 隻（動物系成員：暴擊傷害最終倍率、暴擊率、技能冷卻；非動物系成員：傷害）
+  adopt: { critDmgX: [1.5, 1.75, 2, 2.5, 3, 4], crit: [10, 12, 14, 16, 18, 20], cdr: [0.10, 0.12, 0.14, 0.17, 0.20, 0.25], otherDmg: [0.01, 0.02, 0.03, 0.04, 0.05, 0.06] },
+  // 幫助浪浪一個家：全部召喚物攻速、傷害、暴擊傷害；全隊攻擊機率無視防禦
+  home: { spd: lin(0.1, 0.14), dmg: lin(0.1, 0.1675), critDmg: lin(1.77, 0.25), pierce: lin(0.01, 0.01) },
+  // 小狗小貓無辜眼神：召喚物 2/4/6 隻 → 天上多 1/2/3 艘飛空艇，船砲每 1 秒、每次 3 發
+  eyesShips: n => (n >= 6 ? 3 : n >= 4 ? 2 : n >= 2 ? 1 : 0),
+  eyesCannonCd: 1, eyesShots: 3,
+  // 集合！動物朋友會！：召喚物 0～6 隻 → 全隊攻速、傷害、最大生命、暴擊傷害（5 級的值）
+  gather: [0.1, 0.5, 1, 1.5, 2, 2.5, 3],
+  // SCP 收容中心
+  scpShieldT: 15, scpMothT: 3, mothCdCut: 0.5,
+  // 召喚物
+  catPress: lin(0.05, 0.025), catPressCd: lin(200, -30),   // 貓壓壓：扣單體最大生命 5%→15%，冷卻 200→80 秒
+  turtleN: r => Math.round(lin(1, 1.25)(r)), turtleCd: lin(30, -2.5), turtleDebuffT: 3,   // 砲擊支援：隨機 1→6 種減益、冷卻 30→20 秒、每個減益固定 3 秒
+  dogPunch: lin(1.5, 0.125),   // 狗拳師「重拳」：全體 150%→200%
+  // 砲擊支援會抽的減益（id、數值）
+  debuffs: [['stun', 1], ['defDown', 0.2], ['slow', 0.2], ['blind', 0.2], ['bleed', 1], ['poison', 1], ['critDown', 10], ['fear', 0.2], ['decay', 0.15], ['doom', 1]],
+  pets: {
+    cat:    { stats: { hp: 0.6, atk: 1, def: 0.6 }, spdX: true, x: 218, range: 'all', missile: 'knife', scale: 0.8 },
+    dog:    { stats: { hp: 3.0, atk: 0.25, def: 2.0 }, spd: 0.7, x: 262, range: 'one', scale: 0.95, golemLike: true },
+    turtle: { stats: { hp: 1.2, atk: 0.6, def: 1.5 }, spd: 0.6, x: 14, range: 'all', missile: 'shell', scale: 0.85 },
+  },
+};
+// 所長召喚物自己的技能（名稱：skill.<id>.name）
+G.SHELTER_SKILLS = {
+  cat:    { id: 'sm_press',  cd: 200, cdOf: r => G.SHELTER.catPressCd(r), cd0: 3, v: r => G.SHELTER.catPress(r), fx: v => ({ target: 'one', maxHpCut: v }) },
+  dog:    { id: 'sm_punch',  cd: 3,   cd0: 1, v: r => G.SHELTER.dogPunch(r), fx: v => ({ target: 'all', mult: v }) },
+  turtle: { id: 'sm_shell',  cd: 30,  cdOf: r => G.SHELTER.turtleCd(r), cd0: 2, v: r => G.SHELTER.turtleN(r), fx: v => ({ target: 'all', randDebuffs: v }) },
+};
 // 狀態圖示
 G.FX_ICON = {
   atkUp: '⚔️', spdUp: '💨', defUp: '🛡️', dmgReduce: '🧱', critUp: '🎯', evade: '🌀', skillDmg: '✨', animalSkill: '🐾', tome: '📚', critDown: '🥴', arcane: '🔮', arcaneCount: '🔮', qe: '💵', tariff: '📜', hfCdr: '📈', shadow: '🌑', shadowCount: '🌑', stunHunter: '🔫', overdrive: '⚙️', reflectX: '🦌', coverFire: '🏴‍☠️', snipeX: '💥', snipeCount: '🎯', bloodRush: '⏩', nextExecute: '🪓', fever: '🔥', bloodShare: '❣️', hpUp: '❤️', synBoost: '📣', regen: '💚', breeze: '🍃', reflectUp: '💅', nextSkill: '🦴', shieldWall: '🏰', stunSkill: '💫', sketch: '🎨', hiss: '😾', hissEvade: '🌀',
-  shield: '🔰', taunt: '😤', morale: '🎖️', frenzy: '🐾',
+  shield: '🔰', taunt: '😤', scpDef: '🛸', mothHeal: '🦋', shelter: '🏠', morale: '🎖️', frenzy: '🐾',
   stun: '💫', fear: '😱', decay: '🥀', doom: '💀', defDown: '💔', slow: '🐌', blind: '🌫️', bleed: '🩸', poison: '☠️',
 };
 
