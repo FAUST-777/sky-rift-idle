@@ -229,7 +229,8 @@
       return ch.active.filter(Boolean).map(id => {
         const def = G.skillDef(ch.cls, id), r = ch.skills[id];
         // 開場冷卻最多 5 秒，讓每場戰鬥一開始就會有技能出手
-        return def && r && def.type === 'active' ? { def, rank: r, cd: id === 'nc_golem' ? 0.3 : Math.min(5, def.cd * G.rand(0.2, 0.5)) } : null;   // 石魔人開場最先召
+        const si = G.SHELTER_SUMMON_IDS.indexOf(id);   // 所長的召喚技能：開場依序馬上召（狗 > 貓 > 烏龜 > 老鷹 > 飛蛾）
+        return def && r && def.type === 'active' ? { def, rank: r, cd: id === 'nc_golem' ? 0.3 : si >= 0 ? 0.2 + si * 0.25 : Math.min(5, def.cd * G.rand(0.2, 0.5)) } : null;   // 石魔人開場最先召
       }).filter(Boolean).sort((a, b) => (G.CAST_PRIORITY[a.def.id] ?? 99) - (G.CAST_PRIORITY[b.def.id] ?? 99));   // 同時轉好時，排前面的先放
     }
 

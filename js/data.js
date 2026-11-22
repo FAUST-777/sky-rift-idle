@@ -544,7 +544,8 @@ G.DEATH_PACT = {
 // 技能施放優先順序：同一刻有好幾招都轉好時，數字小的先放（沒列的照技能欄順序排在後面）
 //   死靈：召喚石魔人 > 召喚骷髏弓箭手 > 怨靈召喚 > 其他
 G.GOLEM_WAIT = 3;   // 場上沒召喚物、石魔人技能 3 秒內會好 → 骷髏弓箭手先不召，等石魔人
-G.CAST_PRIORITY = { nc_golem: 0, nc_archer: 1, nc_wraith: 2 };
+G.CAST_PRIORITY = { nc_golem: 0, nc_archer: 1, nc_wraith: 2, sh_dog: 0, sh_cat: 1, sh_turtle: 2, sh_eagle: 3, sh_moth: 4 };   // 第 186 輪：所長召喚順序 狗 > 貓 > 烏龜 > 老鷹 > 飛蛾
+G.SHELTER_SUMMON_IDS = ['sh_dog', 'sh_cat', 'sh_turtle', 'sh_eagle', 'sh_moth'];
 G.SUMMON_SKILLS = {
   golem:    { id: 'sm_taunt',  cd: 9, cd0: 0.5, v: () => 0.05, fx: v => ({ target: 'none', taunt: { v, t: 10 } }) },
   skeleton: { id: 'sm_arrows', cd: 8, cd0: 1.5, v: () => 2,   fx: v => ({ target: 'all', mult: v, self: [{ id: 'spdUp', v: 1, t: 5 }] }) },
