@@ -771,3 +771,7 @@ G.I18N['zh-TW'] = {
   'buff.shelter.name': '浪浪收容所',
   'buff.shelter.desc': '場上召喚物 {n}／{max} 隻；額外飛空艇 {ships} 艘',
 };
+
+Object.assign(G.I18N["zh-TW"], {
+  "other.armor": "貓狗裝盔甲"
+});

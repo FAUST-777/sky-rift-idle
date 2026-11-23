@@ -1131,3 +1131,7 @@ G.I18N['ko'] = {
   "buff.shelter.name": "유기동물 보호소",
   "buff.shelter.desc": "필드의 소환수 {n}/{max}마리, 추가 비공정 {ships}척"
 };
+
+Object.assign(G.I18N["ko"], {
+  "other.armor": "고양이와 강아지 갑옷 입히기"
+});

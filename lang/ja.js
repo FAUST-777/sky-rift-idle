@@ -1131,3 +1131,7 @@ G.I18N['ja'] = {
   "buff.shelter.name": "保護シェルター",
   "buff.shelter.desc": "場の召喚物 {n}/{max}体、追加の飛空艇 {ships}隻"
 };
+
+Object.assign(G.I18N["ja"], {
+  "other.armor": "ねこいぬアーマー"
+});

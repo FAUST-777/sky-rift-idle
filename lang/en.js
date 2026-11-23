@@ -771,3 +771,7 @@ G.I18N['en'] = {
   'buff.shelter.name': 'Stray Shelter',
   'buff.shelter.desc': '{n}/{max} summons on the field; {ships} extra airship(s)',
 };
+
+Object.assign(G.I18N["en"], {
+  "other.armor": "MeowWoof Armor Up"
+});
