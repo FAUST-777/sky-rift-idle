@@ -1,5 +1,6 @@
 // 한국어
 G.I18N['ko'] = {
+  'other.air': "부유 왕국",
   "game.title": "스카이 리프트 크로니클",
   "tab.adventure": "모험",
   "tab.hero": "영웅",

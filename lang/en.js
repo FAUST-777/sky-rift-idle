@@ -1,5 +1,6 @@
 // English
 G.I18N['en'] = {
+  'other.air': "Floating Kingdom",
   'game.title': 'Sky Rift Chronicles',
 
   // ── Tabs / common ──

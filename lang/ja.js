@@ -1,5 +1,6 @@
 // 日本語
 G.I18N['ja'] = {
+  'other.air': "浮空王国",
   "game.title": "スカイリフトクロニクル",
   "tab.adventure": "アドベンチャー",
   "tab.hero": "ヒーロー",
