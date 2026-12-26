@@ -1,7 +1,7 @@
 > ## 🎮 [立即遊玩《天空裂洞物語》](https://sky-rift-idle.vercel.app)
 >
-> **遊戲名稱：** 天空裂洞物語
-> **正式網址：** https://sky-rift-idle.vercel.app
+> **遊戲名稱：** 天空裂洞物語<br>
+> **正式網址：** https://sky-rift-idle.vercel.app<br>
 > **開發日期：** 2026-11-08 開始開發（最近更新 2026-12-02）
 
 # 天空裂洞物語（雛形）
